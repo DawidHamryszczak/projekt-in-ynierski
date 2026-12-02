@@ -13,11 +13,14 @@ permission to test (here: the local Juice Shop container).
 """
 
 from __future__ import annotations
+from collections.abc import Callable
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 from enum import StrEnum
 from pathlib import Path
 from alert_scanner import catalog
@@ -43,21 +46,17 @@ def run_zap_scan(
     ajax: bool = False,
     spider_minutes: int | None = None,
     max_scan_minutes: int | None = None,
+    on_status: Callable[[str], None] | None = None,
 ) -> Path:
     """Run ZAP, wait for it to finish and copy the JSON report to `report_path`.
 
     The ZAP scripts exit with a non-zero code when they find warnings, so the exit
     code is not an error signal. A missing report file is.
     """
-    docker = find_docker()
-    if docker is None:
-        raise ScanError("Nie znaleziono polecenia 'docker'. Zainstaluj i uruchom Docker Desktop.")
+    docker, env = ensure_docker_ready(on_status=on_status)
 
-    if subprocess.run([docker, "info"], capture_output=True, check=False).returncode != 0:
-        raise ScanError(
-            "Docker jest zainstalowany, ale nie odpowiada. Uruchom Docker Desktop, poczekaj aż "
-            "się włączy, a jeśli program działa w ograniczonym środowisku, uruchom go z zwykłego terminala."
-        )
+    if on_status:
+        on_status("Uruchamianie skanu OWASP ZAP…")
 
     # A temp dir gives an ASCII-only path. Docker on Windows has trouble mounting
     # folders with non-ASCII names, and the project folder has one.
@@ -78,7 +77,7 @@ def run_zap_scan(
             ajax=ajax, spider_minutes=spider_minutes, max_scan_minutes=max_scan_minutes,
         )
         command[0] = docker
-        result = subprocess.run(command, check=False)  # ZAP output goes straight to the console
+        result = subprocess.run(command, env=env, check=False)  # ZAP output goes straight to the console
         if result.returncode == _DOCKER_ERROR_EXIT_CODE:
             raise ScanError(
                 "Docker nie mógł uruchomić kontenera ZAP (zobacz błąd Dockera powyżej). "
@@ -191,19 +190,129 @@ jobs:
 """
 
 
-_DOCKER_LOCATIONS = (
-    "/Applications/Docker.app/Contents/Resources/bin/docker",
-    "/usr/local/bin/docker",
-    "/opt/homebrew/bin/docker",
-)
+def _docker_candidate_paths() -> list[str]:
+    home = Path.home()
+    candidates = [
+        str(home / ".docker" / "bin" / "docker"),
+        "/Applications/Docker.app/Contents/Resources/bin/docker",
+        str(home / "Applications" / "Docker.app" / "Contents" / "Resources" / "bin" / "docker"),
+        "/usr/local/bin/docker",
+        "/opt/homebrew/bin/docker",
+        str(home / ".orbstack" / "bin" / "docker"),
+        str(home / ".rd" / "bin" / "docker"),
+    ]
+    if sys.platform == "win32":
+        candidates.extend([
+            r"C:\Program Files\Docker\Docker\resources\bin\docker.exe",
+            str(home / "AppData" / "Local" / "Docker" / "resources" / "bin" / "docker.exe"),
+        ])
+    return candidates
 
 
 def find_docker() -> str | None:
-    """Ścieżka do Dockera. Programy uruchamiane z edytora często nie mają /usr/local/bin w PATH."""
+    """Ścieżka do Dockera. Programy uruchamiane z edytora lub Findera często nie mają go w PATH."""
     found = shutil.which("docker")
     if found:
         return found
-    return next((path for path in _DOCKER_LOCATIONS if os.access(path, os.X_OK)), None)
+    return next((path for path in _docker_candidate_paths() if os.access(path, os.X_OK)), None)
+
+
+def _docker_env(docker_path: str) -> dict[str, str]:
+    """Zwraca zmienne środowiskowe z dopisanymi ścieżkami Dockera do PATH."""
+    env = os.environ.copy()
+    extra_dirs = [
+        str(Path(docker_path).parent),
+        str(Path.home() / ".docker" / "bin"),
+        "/Applications/Docker.app/Contents/Resources/bin",
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+    ]
+    current_path = env.get("PATH", "")
+    parts = [p for p in current_path.split(os.pathsep) if p]
+    for d in reversed(extra_dirs):
+        if os.path.isdir(d) and d not in parts:
+            parts.insert(0, d)
+    env["PATH"] = os.pathsep.join(parts)
+    return env
+
+
+def _try_start_docker_desktop() -> bool:
+    """Próbuje automatycznie uruchomić aplikację Docker Desktop (macOS / Windows)."""
+    if sys.platform == "darwin":
+        app_candidates = (
+            "/Applications/Docker.app",
+            str(Path.home() / "Applications" / "Docker.app"),
+            "/Applications/OrbStack.app",
+            "/Applications/Rancher Desktop.app",
+        )
+        for app in app_candidates:
+            if os.path.exists(app):
+                res = subprocess.run(["open", "-a", app], capture_output=True, check=False)
+                if res.returncode == 0:
+                    return True
+        return False
+    if sys.platform == "win32":
+        exe_candidates = (
+            r"C:\Program Files\Docker\Docker\Docker Desktop.exe",
+            str(Path.home() / "AppData" / "Local" / "Docker" / "Docker Desktop.exe"),
+        )
+        for exe in exe_candidates:
+            if os.path.exists(exe):
+                subprocess.Popen([exe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+        return False
+    return False
+
+
+def ensure_docker_ready(
+    *,
+    image: str = ZAP_IMAGE,
+    wait_seconds: int = 90,
+    on_status: Callable[[str], None] | None = None,
+) -> tuple[str, dict[str, str]]:
+    """Wykrywa Dockera, w razie potrzeby automatycznie go uruchamia i pobiera obraz ZAP."""
+    docker = find_docker()
+    if docker is None:
+        raise ScanError("Nie znaleziono polecenia 'docker'. Zainstaluj Docker Desktop i spróbuj ponownie.")
+
+    env = _docker_env(docker)
+
+    def _docker_running() -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run([docker, "info"], env=env, capture_output=True, check=False)
+
+    check = _docker_running()
+    if check.returncode != 0:
+        if on_status:
+            on_status("Uruchamianie Docker Desktop… proszę czekać (do 90 s).")
+        started = _try_start_docker_desktop()
+        if started:
+            deadline = time.monotonic() + wait_seconds
+            while time.monotonic() < deadline:
+                time.sleep(2.0)
+                check = _docker_running()
+                if check.returncode == 0:
+                    break
+
+    if check.returncode != 0:
+        detail = (check.stderr or check.stdout or b"").decode("utf-8", errors="ignore").strip()
+        hint = f" ({detail.splitlines()[-1]})" if detail else ""
+        raise ScanError(
+            "Docker jest zainstalowany, ale silnik nie odpowiada mimo próby automatycznego uruchomienia. "
+            f"Otwórz Docker Desktop ręcznie i poczekaj, aż ikona przestanie migać{hint}."
+        )
+
+    # Automatyczna konfiguracja obrazu OWASP ZAP, jeśli jeszcze nie został pobrany
+    inspect = subprocess.run([docker, "image", "inspect", image], env=env, capture_output=True, check=False)
+    if inspect.returncode != 0:
+        if on_status:
+            on_status(f"Pobieranie obrazu skanera OWASP ZAP ({image})… może to chwilę potrwać przy pierwszym uruchomieniu.")
+        pull = subprocess.run([docker, "pull", image], env=env, check=False)
+        if pull.returncode != 0:
+            raise ScanError(
+                f"Nie udało się pobrać obrazu skanera {image}. Sprawdź połączenie z internetem oraz Docker Desktop."
+            )
+
+    return docker, env
 
 
 class ScanError(RuntimeError):

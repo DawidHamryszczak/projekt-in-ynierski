@@ -11,15 +11,24 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from alert_scanner import catalog, pl_texts
-from alert_scanner.domain import Finding, Severity, Verdict
-from alert_scanner.risk_rules import assess
-from alert_scanner.scanner import ScanError, ScanMode, run_zap_scan
+from alert_scanner import catalog, pl_texts, report_html
+from alert_scanner.domain import Confidence, Finding, Severity, Verdict
+from alert_scanner.risk_rules import Assessment, assess
+from alert_scanner.scanner import (
+    ZAP_IMAGE,
+    ScanError,
+    ScanMode,
+    _docker_env,
+    ensure_docker_ready,
+    find_docker,
+    run_zap_scan,
+)
 from alert_scanner.storage import Storage
 from alert_scanner.web_page import PAGE
 from alert_scanner.zap_parser import ZapReportError, load_report, parse_report
@@ -69,20 +78,53 @@ class ScanJob:
         with self._lock:
             return dict(self._state)
 
-    def start(self, target: str, mode: ScanMode, ajax: bool) -> bool:
+    def start(
+        self,
+        target: str,
+        mode: ScanMode,
+        ajax: bool,
+        *,
+        spider_minutes: int | None = None,
+        max_scan_minutes: int | None = None,
+    ) -> bool:
         with self._lock:
             if self._state.get("state") == "running":
                 return False
             self._state = {"state": "running", "target": target, "mode": mode.value,
                            "started": datetime.now().isoformat(timespec="seconds")}
-        threading.Thread(target=self._run, args=(target, mode, ajax), daemon=True).start()
+        threading.Thread(
+            target=self._run,
+            args=(target, mode, ajax, spider_minutes, max_scan_minutes),
+            daemon=True,
+        ).start()
         return True
 
-    def _run(self, target: str, mode: ScanMode, ajax: bool) -> None:
+    def _set_status(self, text: str) -> None:
+        with self._lock:
+            if self._state.get("state") == "running":
+                self._state["status"] = text
+
+    def _run(
+        self,
+        target: str,
+        mode: ScanMode,
+        ajax: bool,
+        spider_minutes: int | None = None,
+        max_scan_minutes: int | None = None,
+    ) -> None:
         try:
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             report_path = self.reports_dir / f"zap-{mode.value}-{stamp}.json"
-            run_zap_scan(target, report_path, mode, ajax=ajax)
+            run_zap_scan(
+                target,
+                report_path,
+                mode,
+                ajax=ajax,
+                spider_minutes=spider_minutes,
+                max_scan_minutes=max_scan_minutes,
+                on_status=self._set_status,
+            )
+            self._set_status("Analizowanie wyników skanowania…")
             assessment = assess(parse_report(load_report(report_path), target))
             with Storage(self.db_path) as db:
                 scan_id = db.save_scan(target, assessment.all_findings())
@@ -102,27 +144,112 @@ _TIER = {
     Severity.INFO: ("Warto poprawić", "low"),
 }
 
+_CONFIDENCE_PCT = {
+    Confidence.CONFIRMED: 98,
+    Confidence.HIGH: 94,
+    Confidence.MEDIUM: 76,
+    Confidence.LOW: 52,
+    Confidence.FALSE_POSITIVE: 15,
+}
+
 
 def finding_to_json(finding: Finding) -> dict:
     category = catalog.categorize(finding)
     label, tier = _TIER[finding.severity]
     return {
+        "id": f"A-{finding.rule_id}",
+        "rule_id": finding.rule_id,
         "rank": finding.rank,
+        "category": category.key,
         "title": category.title,
         "name": pl_texts.alert_name(finding.rule_id, finding.name),
         "owasp": pl_texts.owasp(category.owasp),
         "cwe": finding.cwe_id,
         "path": finding.location.short_path(),
         "uri": finding.location.uri,
+        "method": finding.location.method,
+        "param": finding.location.param,
         "severity": finding.severity.pl,
         "tier": tier,
         "tier_label": label,
         "confidence": finding.confidence.pl,
+        "confidence_pct": _CONFIDENCE_PCT.get(finding.confidence, 75),
         "occurrences": finding.occurrences,
+        "attack": finding.attack,
+        "evidence": finding.evidence,
         "description": pl_texts.category_texts(category.key)[0],
         "solution": pl_texts.category_texts(category.key)[1],
         "verdict": finding.verdict.pl if finding.verdict is not None else "",
     }
+
+
+def _engine_status(db_path: str) -> dict:
+    scans_count = 0
+    findings_count = 0
+    try:
+        with Storage(db_path) as db:
+            all_scans = db.list_scans()
+            scans_count = len(all_scans)
+            findings_count = sum(s.finding_count for s in all_scans)
+    except Exception:
+        pass
+
+    docker = find_docker()
+    if not docker:
+        return {
+            "docker_found": False,
+            "docker_path": None,
+            "docker_running": False,
+            "zap_image_ready": False,
+            "zap_image": ZAP_IMAGE,
+            "db_path": db_path,
+            "scans_count": scans_count,
+            "findings_count": findings_count,
+        }
+    env = _docker_env(docker)
+    try:
+        running = subprocess.run([docker, "info"], env=env, capture_output=True, timeout=4, check=False).returncode == 0
+    except subprocess.TimeoutExpired:
+        running = False
+    image_ready = False
+    if running:
+        try:
+            image_ready = subprocess.run(
+                [docker, "image", "inspect", ZAP_IMAGE], env=env, capture_output=True, timeout=4, check=False
+            ).returncode == 0
+        except subprocess.TimeoutExpired:
+            image_ready = False
+    return {
+        "docker_found": True,
+        "docker_path": docker,
+        "docker_running": running,
+        "zap_image_ready": image_ready,
+        "zap_image": ZAP_IMAGE,
+        "db_path": db_path,
+        "scans_count": scans_count,
+        "findings_count": findings_count,
+    }
+
+
+def _optional_minutes(raw) -> int | None:
+    if raw in (None, "", 0, "0"):
+        return None
+    val = int(raw)
+    if val < 1 or val > 60:
+        raise ValueError("Limit czasu musi mieścić się w przedziale 1–60 minut.")
+    return val
+
+
+def _scan_report_html(db: Storage, scan_id: int) -> str | None:
+    target = db.scan_target(scan_id)
+    if target is None:
+        return None
+    findings = db.load_findings(scan_id)
+    real = [f for f in findings if f.verdict == Verdict.REAL]
+    noise = [f for f in findings if f.verdict == Verdict.NOISE]
+    fps = [f for f in findings if f.verdict == Verdict.FALSE_POSITIVE]
+    assessment = Assessment(real=real, noise=noise, false_positives=fps)
+    return report_html.render_html(target, assessment, source=f"Skan #{scan_id} (baza SQLite)")
 
 
 def scan_to_json(db: Storage, scan_id: int) -> dict | None:
@@ -169,11 +296,36 @@ def make_handler(db_path: str, job: ScanJob):
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
             elif path == "/api/job":
                 self._json(job.snapshot())
+            elif path == "/api/status":
+                self._json(_engine_status(db_path))
+            elif path == "/api/scans/export":
+                with Storage(db_path) as db:
+                    scans = db.list_scans()
+                    exported = [scan_to_json(db, s.id) for s in scans]
+                payload = json.dumps(
+                    {"exported_at": datetime.now().isoformat(timespec="seconds"), "scans": exported},
+                    ensure_ascii=False,
+                    indent=2,
+                ).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="agentguard-historia-skanow.json"')
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(payload)
             elif path == "/api/scans":
                 with Storage(db_path) as db:
                     scans = db.list_scans()
                 self._json([{"id": s.id, "target": s.target, "created_at": s.created_at,
-                             "real": s.real_count} for s in scans])
+                             "real": s.real_count, "total": s.finding_count} for s in scans])
+            elif m := re.fullmatch(r"/api/scans/(\d+)/report\.html", path):
+                with Storage(db_path) as db:
+                    html = _scan_report_html(db, int(m.group(1)))
+                if html is None:
+                    self._json({"error": "Nie ma takiego skanu."}, 404)
+                else:
+                    self._send(200, html.encode(), "text/html; charset=utf-8")
             elif m := re.fullmatch(r"/api/scans/(\d+)", path):
                 with Storage(db_path) as db:
                     data = scan_to_json(db, int(m.group(1)))
@@ -182,25 +334,46 @@ def make_handler(db_path: str, job: ScanJob):
                 self._json({"error": "Nie znaleziono."}, 404)
 
         def do_POST(self) -> None:
-            if urlsplit(self.path).path != "/api/scan":
+            path = urlsplit(self.path).path
+            if path == "/api/docker/start":
+                try:
+                    ensure_docker_ready(wait_seconds=60)
+                    return self._json(_engine_status(db_path), 200)
+                except ScanError as error:
+                    return self._json({"error": str(error)}, 500)
+            if path != "/api/scan":
                 return self._json({"error": "Nie znaleziono."}, 404)
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(length) or b"{}")
                 target = normalize_address(body.get("url", ""))
                 mode = ScanMode(body.get("mode", "baseline"))
+                spider_minutes = _optional_minutes(body.get("spider_minutes"))
+                max_scan_minutes = _optional_minutes(body.get("max_scan_minutes"))
             except InvalidAddress as error:
                 return self._json({"error": str(error)}, 400)
             except (ValueError, json.JSONDecodeError):
                 return self._json({"error": "Nieprawidłowe dane skanu."}, 400)
             if body.get("consent") is not True:
                 return self._json({"error": "Potwierdź, że strona należy do Ciebie albo masz zgodę jej właściciela."}, 400)
-            if not job.start(target, mode, bool(body.get("ajax"))):
+            if not job.start(
+                target,
+                mode,
+                bool(body.get("ajax")),
+                spider_minutes=spider_minutes,
+                max_scan_minutes=max_scan_minutes,
+            ):
                 return self._json({"error": "Inny skan jest jeszcze w toku."}, 409)
             self._json({"target": target}, 202)
 
         def do_DELETE(self) -> None:
             path = urlsplit(self.path).path
+            if path == "/api/scans":
+                with Storage(db_path) as db:
+                    ids = [s.id for s in db.list_scans()]
+                    for sid in ids:
+                        db.delete_scan(sid)
+                return self._json({"deleted_count": len(ids)}, 200)
             if m := re.fullmatch(r"/api/scans/(\d+)", path):
                 scan_id = int(m.group(1))
                 with Storage(db_path) as db:
@@ -211,8 +384,15 @@ def make_handler(db_path: str, job: ScanJob):
     return Handler
 
 
+APP_SHORT_NAME = "AgentGuard"
+APP_FULL_NAME = (
+    "Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych "
+    "z wykorzystaniem architektury wieloagentowej."
+)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="alert-scanner-web", description="Centrum sterowania w przeglądarce.")
+    parser = argparse.ArgumentParser(prog="alert-scanner-web", description=f"{APP_SHORT_NAME} — {APP_FULL_NAME}")
     parser.add_argument("--host", default="127.0.0.1", help="adres nasłuchu (domyślnie tylko ten komputer)")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--db", default="scans.db")
@@ -220,7 +400,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     job = ScanJob(args.db, Path(args.reports_dir))
     server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job))
-    print(f"Centrum sterowania: http://{args.host}:{args.port}  (Ctrl+C kończy)")
+    print(f"{APP_SHORT_NAME} — {APP_FULL_NAME}")
+    print(f"Panel WWW: http://{args.host}:{args.port}  (Ctrl+C kończy)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

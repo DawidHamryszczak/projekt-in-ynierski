@@ -103,11 +103,12 @@ _PAGE_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Raport ze skanu: {title}</title>
+<title>AgentGuard — Raport ze skanu: {title}</title>
 <style>{css}</style>
 </head>
 <body>
 <main>
+<p class="note" style="margin:0 0 6px;font-weight:600">AgentGuard — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</p>
 <h1>Raport ze skanu</h1>
 <p class="note">{meta}</p>
 <p class="summary">{summary}</p>
