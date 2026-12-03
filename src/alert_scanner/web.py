@@ -266,6 +266,7 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         "created_at": summary.created_at if summary else "",
         "real": [finding_to_json(f) for f in real],
         "noise_count": len(noise),
+        "unique_paths_count": len({f.location.short_path() for f in findings}) if findings else 0,
         "history": [
             {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count}
             for s in reversed(db.list_scans()[:12])

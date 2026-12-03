@@ -1,4 +1,4 @@
-"""Strona panelu WWW dla aplikacji AgentGuard.
+"""Strona panelu WWW dla aplikacji AgentGuard w stylu iOS Liquid Glass.
 
 Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych
 z wykorzystaniem architektury wieloagentowej.
@@ -12,441 +12,673 @@ PAGE = r"""<!doctype html>
 <title>AgentGuard — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</title>
 <style>
 :root{
-  --canvas:#edf0f5;
-  --surface:#ffffff;
-  --surface-alt:#f8f9fc;
-  --titlebar:#fbfcfd;
-  --sidebar:#f7f8fa;
-  --fg:#14171f;
-  --muted:#848b99;
-  --muted-strong:#525969;
-  --line:#eceef3;
-  --line-strong:#dcdfe7;
-  --blue:#0a6cf0;
-  --blue-hover:#0859c9;
-  --blue-soft:#eaf2ff;
-  --red:#e02d30;
-  --red-text:#c92427;
-  --red-bg:#fdecec;
-  --orange:#ee8322;
-  --orange-text:#be5606;
-  --orange-bg:#fef0e2;
-  --yellow:#dfb319;
-  --yellow-text:#8a6807;
-  --yellow-bg:#fbf3cf;
-  --green:#1fa049;
-  --green-text:#1b7e3c;
-  --green-bg:#eaf7ee;
-  --green-line:#d3eedb;
-  --bar:#e4eefc;
-  --row-hover:#fafbfd;
-  --dot:#d7dbe3;
+  --fg:#0f172a;
+  --muted:#64748b;
+  --muted-strong:#334155;
+  --glass-shell:rgba(255,255,255,.54);
+  --glass-sidebar:rgba(255,255,255,.36);
+  --glass-card:linear-gradient(145deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 100%);
+  --glass-card-solid:rgba(255,255,255,.68);
+  --glass-subtle:rgba(255,255,255,.42);
+  --glass-hover:rgba(255,255,255,.78);
+  --glass-border:rgba(255,255,255,.76);
+  --glass-border-soft:rgba(148,163,184,.24);
+  --glass-highlight:rgba(255,255,255,.92);
+  --glass-shadow:0 14px 36px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.88);
+  --shell-shadow:0 28px 80px rgba(15,23,42,.14),0 4px 18px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.9);
+  --blue:#465775;
+  --blue-hover:#33415c;
+  --blue-soft:rgba(70,87,117,.10);
+  --blue-line:rgba(70,87,117,.22);
+  --red:#ff3b30;
+  --red-text:#c81e1e;
+  --red-bg:rgba(255,59,48,.13);
+  --red-line:rgba(255,59,48,.26);
+  --orange:#ff9500;
+  --orange-text:#b45309;
+  --orange-bg:rgba(255,149,0,.14);
+  --orange-line:rgba(255,149,0,.28);
+  --yellow:#eab308;
+  --yellow-text:#854d0e;
+  --yellow-bg:rgba(234,179,8,.16);
+  --yellow-line:rgba(234,179,8,.3);
+  --green:#34c759;
+  --green-text:#15803d;
+  --green-bg:rgba(52,199,89,.14);
+  --green-line:rgba(52,199,89,.32);
+  --bar:rgba(100,116,139,.20);
+  --dot:rgba(15,23,42,.14);
+  --ring-center:rgba(255,255,255,.86);
 }
 html[data-theme="dark"]{
   color-scheme:dark;
-  --canvas:#0a0d14;
-  --surface:#141822;
-  --surface-alt:#1a202d;
-  --titlebar:#11151f;
-  --sidebar:#10141d;
-  --fg:#eef1f7;
-  --muted:#8b94a8;
-  --muted-strong:#b8c0d2;
-  --line:#242b3a;
-  --line-strong:#313a4d;
-  --blue:#3b8bff;
-  --blue-hover:#5c9eff;
-  --blue-soft:rgba(59,139,255,.16);
-  --red:#ff5d60;
-  --red-text:#ff7a7d;
-  --red-bg:rgba(224,45,48,.16);
-  --orange:#ffa043;
-  --orange-text:#ffb266;
-  --orange-bg:rgba(238,131,34,.16);
-  --yellow:#ecc84b;
-  --yellow-text:#f0d264;
-  --yellow-bg:rgba(223,179,25,.16);
-  --green:#39c765;
-  --green-text:#55d67d;
-  --green-bg:rgba(31,160,73,.15);
-  --green-line:rgba(57,199,101,.32);
-  --bar:#25334f;
-  --row-hover:#1a202d;
-  --dot:#323a4c;
+  --fg:#f1f5f9;
+  --muted:#94a3b8;
+  --muted-strong:#cbd5e1;
+  --glass-shell:rgba(15,21,36,.58);
+  --glass-sidebar:rgba(9,13,24,.46);
+  --glass-card:linear-gradient(145deg,rgba(36,47,74,.58) 0%,rgba(20,27,45,.44) 100%);
+  --glass-card-solid:rgba(26,34,54,.68);
+  --glass-subtle:rgba(255,255,255,.06);
+  --glass-hover:rgba(255,255,255,.11);
+  --glass-border:rgba(255,255,255,.15);
+  --glass-border-soft:rgba(255,255,255,.09);
+  --glass-highlight:rgba(255,255,255,.18);
+  --glass-shadow:0 16px 40px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
+  --shell-shadow:0 32px 90px rgba(0,0,0,.62),0 4px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16);
+  --blue:#b8c7e0;
+  --blue-hover:#d3dff2;
+  --blue-soft:rgba(184,199,224,.13);
+  --blue-line:rgba(184,199,224,.24);
+  --red:#ff5c54;
+  --red-text:#ff8b85;
+  --red-bg:rgba(255,92,84,.18);
+  --red-line:rgba(255,92,84,.32);
+  --orange:#ffaa33;
+  --orange-text:#ffc066;
+  --orange-bg:rgba(255,170,51,.18);
+  --orange-line:rgba(255,170,51,.32);
+  --yellow:#facc15;
+  --yellow-text:#fde047;
+  --yellow-bg:rgba(250,204,21,.16);
+  --yellow-line:rgba(250,204,21,.3);
+  --green:#30d158;
+  --green-text:#6ee790;
+  --green-bg:rgba(48,209,88,.16);
+  --green-line:rgba(48,209,88,.32);
+  --bar:rgba(203,213,225,.18);
+  --dot:rgba(255,255,255,.18);
+  --ring-center:rgba(18,25,41,.9);
 }
+
 *{box-sizing:border-box}
 button,input,select,textarea{font-family:inherit;font-size:inherit;line-height:inherit}
-html,body{height:100%}
+html,body{min-height:100%}
 body{
   margin:0;
   padding:22px 24px;
-  font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
-  background:var(--canvas);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
   color:var(--fg);
+  background:
+    radial-gradient(circle at 12% 16%,rgba(147,197,253,.72) 0%,transparent 42%),
+    radial-gradient(circle at 86% 14%,rgba(216,180,254,.68) 0%,transparent 44%),
+    radial-gradient(circle at 78% 86%,rgba(167,243,208,.62) 0%,transparent 46%),
+    radial-gradient(circle at 18% 84%,rgba(254,205,211,.6) 0%,transparent 42%),
+    linear-gradient(135deg,#e8f0fc 0%,#eef2fb 50%,#e6f4f1 100%);
+  background-attachment:fixed;
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
-  transition:background .18s,color .18s;
+  transition:color .2s;
+}
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(circle at 14% 18%,rgba(56,82,138,.36) 0%,transparent 44%),
+    radial-gradient(circle at 86% 16%,rgba(104,76,166,.30) 0%,transparent 46%),
+    radial-gradient(circle at 78% 84%,rgba(45,108,136,.24) 0%,transparent 46%),
+    radial-gradient(circle at 16% 86%,rgba(130,62,102,.18) 0%,transparent 42%),
+    linear-gradient(145deg,#050814 0%,#0a1024 55%,#070c1b 100%);
+  background-attachment:fixed;
 }
 
-/* Okno aplikacji */
+/* Główne szklane okno iOS Liquid Glass */
 .shell{
-  max-width:1260px;
+  max-width:1280px;
   min-height:calc(100vh - 44px);
   margin:0 auto;
-  background:var(--surface);
-  border:1px solid var(--line-strong);
-  border-radius:16px;
-  box-shadow:0 24px 64px rgba(15,23,42,.11),0 2px 8px rgba(15,23,42,.05);
+  background:var(--glass-shell);
+  backdrop-filter:blur(38px) saturate(190%);
+  -webkit-backdrop-filter:blur(38px) saturate(190%);
+  border:1px solid var(--glass-border);
+  border-radius:26px;
+  box-shadow:var(--shell-shadow);
   overflow:hidden;
   display:flex;
   flex-direction:column;
-}
-html[data-theme="dark"] .shell{
-  box-shadow:0 28px 72px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35);
+  position:relative;
 }
 
-/* Pasek okna */
+/* Szklany pasek górny z iPhone Dynamic Island */
 .titlebar{
-  height:44px;
-  background:var(--titlebar);
-  border-bottom:1px solid var(--line);
+  height:56px;
+  padding:0 20px;
+  background:rgba(255,255,255,.16);
+  border-bottom:1px solid var(--glass-border-soft);
   display:flex;
   align-items:center;
-  justify-content:center;
+  justify-content:space-between;
+  gap:14px;
   position:relative;
   flex:none;
 }
-.dots{position:absolute;left:18px;display:flex;gap:8px}
-.dots i{width:11px;height:11px;border-radius:50%;background:var(--dot);display:block}
-.titlebar-url{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.005em}
+html[data-theme="dark"] .titlebar{background:rgba(255,255,255,.03)}
+.tb-left,.tb-right{
+  display:flex;align-items:center;gap:10px;min-width:0;flex:1;
+}
+.tb-right{justify-content:flex-end}
+.tb-agent-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:5px 12px;border-radius:999px;
+  background:var(--glass-subtle);
+  border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  font-size:11.5px;font-weight:600;color:var(--muted-strong);
+  white-space:nowrap;
+}
+.pulse-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 0 0 rgba(52,199,89,.55);
+  animation:pulse 2.2s infinite;flex:none;
+}
+.pulse-dot.busy{
+  background:var(--blue);
+  box-shadow:0 0 0 0 rgba(148,176,220,.6);
+  animation:pulseBlue 1.3s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(52,199,89,.55)}
+  70%{box-shadow:0 0 0 7px rgba(52,199,89,0)}
+  100%{box-shadow:0 0 0 0 rgba(52,199,89,0)}
+}
+@keyframes pulseBlue{
+  0%{box-shadow:0 0 0 0 rgba(148,176,220,.6)}
+  70%{box-shadow:0 0 0 8px rgba(148,176,220,0)}
+  100%{box-shadow:0 0 0 0 rgba(148,176,220,0)}
+}
 
-/* Główny układ: pasek boczny + treść */
+/* iPhone Dynamic Island */
+.dynamic-island{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:7px 18px;
+  border-radius:999px;
+  background:linear-gradient(180deg,rgba(22,28,42,.92) 0%,rgba(10,13,22,.96) 100%);
+  color:#f8fafc;
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 10px 26px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.2);
+  font-size:12.5px;font-weight:600;letter-spacing:.005em;
+  cursor:pointer;
+  transition:transform .2s cubic-bezier(.22,1,.36,1),padding .2s,box-shadow .2s;
+  max-width:520px;min-width:0;overflow:hidden;
+}
+html[data-theme="dark"] .dynamic-island{
+  background:linear-gradient(180deg,rgba(16,22,38,.94) 0%,rgba(5,8,16,.98) 100%);
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.dynamic-island:hover{
+  transform:scale(1.03);
+  padding:7px 22px;
+  box-shadow:0 14px 32px rgba(15,23,42,.28),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.di-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.di-dot.ok{background:#34c759;box-shadow:0 0 10px #34c759}
+.di-dot.warn{background:#ff9f0a;box-shadow:0 0 10px #ff9f0a}
+.di-dot.bad{background:#ff453a;box-shadow:0 0 10px #ff453a}
+.di-dot.blue{background:#cbd5e1;box-shadow:0 0 10px rgba(203,213,225,.75)}
+.di-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-tag{
+  padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;
+  background:rgba(255,255,255,.14);color:#e2e8f0;white-space:nowrap;flex:none;
+}
+.di-tag.ok{background:rgba(52,199,89,.24);color:#86efac}
+.di-tag.warn{background:rgba(255,159,10,.24);color:#fcd34d}
+.di-tag.bad{background:rgba(255,69,58,.26);color:#fca5a5}
+.di-tag.blue{background:rgba(226,232,240,.16);color:#e2e8f0}
+.di-sep{opacity:.35;flex:none}
+.di-sub{font-size:11.5px;color:rgba(226,232,240,.74);white-space:nowrap;flex:none}
+
+.tb-clock{
+  font-size:12px;font-weight:650;color:var(--muted-strong);
+  font-variant-numeric:tabular-nums;
+}
+.tb-theme-btn{
+  width:32px;height:32px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  background:var(--glass-subtle);
+  border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  color:var(--fg);transition:transform .14s,background .14s;
+  padding:0;
+}
+.tb-theme-btn:hover{background:var(--glass-hover);transform:scale(1.06)}
+.tb-theme-btn svg{width:15px;height:15px}
+
+/* Układ główny */
 .workspace{display:flex;flex:1;min-height:0}
+
+/* Szklany pasek boczny */
 aside{
-  width:248px;
-  padding:20px 14px 16px;
-  background:var(--sidebar);
-  border-right:1px solid var(--line);
+  width:254px;
+  padding:20px 14px 18px;
+  background:var(--glass-sidebar);
+  border-right:1px solid var(--glass-border-soft);
   flex:none;
   display:flex;
   flex-direction:column;
 }
 .brand{
-  padding:2px 10px 18px;
-  margin-bottom:8px;
-  border-bottom:1px solid var(--line);
+  padding:4px 10px 18px;
+  margin-bottom:10px;
+  border-bottom:1px solid var(--glass-border-soft);
   cursor:pointer;
 }
 .brand-row{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  font-weight:750;
-  font-size:17px;
-  letter-spacing:-.02em;
-  color:var(--fg);
+  display:flex;align-items:center;gap:10px;
+  font-weight:750;font-size:18px;letter-spacing:-.025em;color:var(--fg);
 }
-.brand-row svg{width:21px;height:21px;color:var(--blue);flex:none}
-.brand-full{
-  margin-top:6px;
-  font-size:11px;
-  line-height:1.38;
-  color:var(--muted);
-  font-weight:450;
+.brand-badge{
+  width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(145deg,#3d4c68 0%,#1c2538 100%);
+  color:#f8fafc;display:grid;place-items:center;flex:none;
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 6px 16px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.28);
 }
-nav{display:flex;flex-direction:column;gap:4px}
+html[data-theme="dark"] .brand-badge{
+  background:linear-gradient(145deg,rgba(232,240,255,.24) 0%,rgba(164,182,214,.12) 100%);
+  border-color:rgba(255,255,255,.26);
+  box-shadow:0 6px 16px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.34);
+}
+.brand-badge svg{width:18px;height:18px}
+.brand-full{margin-top:8px;font-size:11px;line-height:1.4;color:var(--muted);font-weight:450}
+
+nav{display:flex;flex-direction:column;gap:5px}
 nav a{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  padding:10px 12px;
-  border-radius:10px;
-  color:#5b6270;
-  text-decoration:none;
-  font-weight:500;
-  font-size:14px;
-  cursor:pointer;
-  transition:background .12s,color .12s;
-  user-select:none;
+  display:flex;align-items:center;gap:11px;
+  padding:11px 13px;border-radius:14px;
+  color:var(--muted-strong);text-decoration:none;
+  font-weight:550;font-size:14px;cursor:pointer;
+  transition:background .16s,color .16s,box-shadow .16s,transform .12s;
+  user-select:none;border:1px solid transparent;
 }
-nav a svg{width:18px;height:18px;color:#7a8190;flex:none;transition:color .12s}
-nav a:hover{background:rgba(15,23,42,.045);color:var(--fg)}
-nav a.on{
-  background:#fff;
+nav a svg{width:18px;height:18px;color:var(--muted);flex:none;transition:color .16s}
+nav a:hover{
+  background:var(--glass-subtle);
+  border-color:var(--glass-border-soft);
   color:var(--fg);
-  font-weight:600;
-  box-shadow:0 1px 3px rgba(15,23,42,.06),0 0 0 1px rgba(15,23,42,.045);
+}
+nav a.on{
+  background:var(--glass-card);
+  border-color:var(--glass-border);
+  color:var(--fg);font-weight:650;
+  box-shadow:0 8px 20px rgba(15,23,42,.08),inset 0 1px 0 var(--glass-highlight);
 }
 nav a.on svg{color:var(--blue)}
 .nav-count{
-  margin-left:auto;
-  font-size:11.5px;
-  font-weight:650;
-  padding:1px 7px;
-  border-radius:999px;
-  background:var(--red-bg);
-  color:var(--red-text);
+  margin-left:auto;font-size:11.5px;font-weight:700;
+  padding:2px 8px;border-radius:999px;
+  background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line);
 }
-.nav-count.zero{background:#edf0f5;color:var(--muted)}
+.nav-count.zero{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
 .nav-spacer{flex:1}
 .nav-hint{
-  margin-top:16px;
-  padding:10px 12px;
-  border-radius:10px;
-  background:var(--surface-alt);
-  border:1px solid var(--line);
-  font-size:11.5px;
-  line-height:1.45;
-  color:var(--muted-strong);
+  margin-top:16px;padding:12px 14px;border-radius:15px;
+  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  font-size:11.5px;line-height:1.45;color:var(--muted-strong);
 }
 .nav-hint b{display:block;color:var(--fg);font-size:12px;margin-bottom:2px}
 
-main{flex:1;min-width:0;background:var(--surface);display:flex;flex-direction:column}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
 
-/* Nagłówek widoku */
+/* Nagłówek główny widoku */
 header{
-  padding:22px 32px 16px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  flex-wrap:wrap;
-  border-bottom:1px solid transparent;
+  padding:22px 30px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;
 }
-header.bordered{border-bottom-color:var(--line);padding-bottom:18px}
 .head-left{min-width:0}
-header h1{font-size:18px;font-weight:700;letter-spacing:-.015em;margin:0;color:var(--fg)}
-.sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+header h1{font-size:21px;font-weight:750;letter-spacing:-.025em;margin:0;color:var(--fg)}
+.sub{color:var(--muted-strong);font-size:12.5px;margin-top:3px;opacity:.88}
 .head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
-/* Przyciski */
+/* Przyciski Liquid Glass */
 .btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  background:var(--blue);
-  color:#fff;
-  border:1px solid var(--blue);
-  border-radius:999px;
-  padding:9px 18px;
-  font:inherit;
-  font-weight:600;
-  font-size:13.5px;
-  cursor:pointer;
-  transition:background .15s,border-color .15s,transform .08s;
-  white-space:nowrap;
-  text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(180deg,rgba(44,54,74,.92) 0%,rgba(22,30,46,.96) 100%);
+  color:#f8fafc;border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;padding:10px 19px;
+  font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;
+  box-shadow:0 8px 22px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.28);
+  transition:transform .12s,box-shadow .15s,filter .15s,background .15s;
+  white-space:nowrap;text-decoration:none;
 }
 .btn svg{width:15px;height:15px;flex:none}
-.btn:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
-.btn:active{transform:scale(.99)}
-.btn:disabled{opacity:.55;cursor:default}
-.btn.warn{background:#d95f08;border-color:#d95f08}
-.btn.warn:hover{background:#bc5004;border-color:#bc5004}
-.btn.danger{background:#d1292c;border-color:#d1292c}
-.btn.danger:hover{background:#b41f22;border-color:#b41f22}
+.btn:hover{filter:brightness(1.09);transform:translateY(-1px);box-shadow:0 11px 26px rgba(15,23,42,.24),inset 0 1px 0 rgba(255,255,255,.34)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.55;cursor:default;transform:none}
+html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del){
+  background:linear-gradient(180deg,rgba(232,240,255,.21) 0%,rgba(192,208,236,.12) 100%);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  color:#f8fafc;border:1px solid rgba(255,255,255,.26);
+  box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.34);
+}
+html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del):hover{
+  background:linear-gradient(180deg,rgba(240,246,255,.29) 0%,rgba(204,218,244,.18) 100%);
+  filter:none;
+  box-shadow:0 12px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.42);
+}
+.btn.warn{
+  background:linear-gradient(180deg,#ff9f1a 0%,#e06800 100%);
+  box-shadow:0 8px 22px rgba(238,131,34,.32),inset 0 1px 0 rgba(255,255,255,.38);
+}
+.btn.danger{
+  background:linear-gradient(180deg,#ff5247 0%,#d9221d 100%);
+  box-shadow:0 8px 22px rgba(224,45,48,.34),inset 0 1px 0 rgba(255,255,255,.38);
+}
 .btn.ghost{
-  background:var(--surface);
-  color:var(--fg);
-  border-color:var(--line-strong);
-  font-weight:500;
+  background:var(--glass-card);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  color:var(--fg);border:1px solid var(--glass-border);
+  box-shadow:0 4px 14px rgba(15,23,42,.06),inset 0 1px 0 var(--glass-highlight);
+  font-weight:550;
 }
-.btn.ghost:hover{background:var(--surface-alt);border-color:#c6cbd6}
-.btn.sm{padding:6px 13px;font-size:12.5px}
+.btn.ghost:hover{background:var(--glass-hover);box-shadow:0 8px 18px rgba(15,23,42,.09),inset 0 1px 0 var(--glass-highlight)}
+.btn.sm{padding:6px 14px;font-size:12.5px}
 .btn.del{
-  background:var(--surface);
-  color:var(--red-text);
-  border:1px solid #f2c4c5;
-  border-radius:999px;
-  padding:5px 12px;
-  font-size:12px;
-  font-weight:600;
+  background:var(--red-bg);color:var(--red-text);
+  border:1px solid var(--red-line);border-radius:999px;
+  padding:5px 13px;font-size:12px;font-weight:650;box-shadow:none;
 }
-.btn.del:hover{background:var(--red-bg)}
+.btn.del:hover{filter:brightness(.96);transform:translateY(-1px)}
 .btn-wrap{
-  white-space:normal;
-  text-align:center;
-  line-height:1.4;
-  padding:12px 22px;
-  border-radius:12px;
-  width:100%;
-  max-width:100%;
-  overflow-wrap:break-word;
+  white-space:normal;text-align:center;line-height:1.4;
+  padding:13px 22px;border-radius:15px;width:100%;max-width:100%;overflow-wrap:break-word;
 }
 
-/* Pasek komunikatów */
+/* Szklany baner komunikatów */
 .msg{
-  margin:0 32px 14px;
-  padding:11px 15px;
-  border-radius:11px;
-  font-size:13px;
-  display:none;
-  align-items:center;
-  gap:9px;
+  margin:0 30px 14px;padding:12px 16px;border-radius:15px;
+  font-size:13px;display:none;align-items:center;gap:10px;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
 }
 .msg.show{display:flex}
-.msg.info{background:#eaf2ff;color:#0b4fb3;border:1px solid #cfe1fe}
-.msg.err{background:var(--red-bg);color:#a31d20;border:1px solid #f5c6c6}
+.msg.info{background:var(--glass-card-solid);color:var(--fg);border:1px solid var(--glass-border)}
+.msg.err{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line)}
 .msg.ok{background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-line)}
 .spin{
-  display:inline-block;width:13px;height:13px;
-  border:2px solid rgba(11,79,179,.28);border-top-color:#0b4fb3;
+  display:inline-block;width:14px;height:14px;
+  border:2px solid var(--blue-line);border-top-color:var(--blue);
   border-radius:50%;animation:spin 1s linear infinite;flex:none;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* Główna sekcja treści */
-section#view{padding:8px 32px 32px;flex:1;min-width:0}
+/* Główna przestrzeń treści */
+section#view{padding:8px 30px 32px;flex:1;min-width:0}
 
-/* Karty KPI (Pulpit) */
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.card{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:18px 20px;
-  min-height:132px;
+/* Wspólna szklana powierzchnia (Glass Card) */
+.glass{
+  background:var(--glass-card);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  box-shadow:var(--glass-shadow);
   min-width:0;
-  display:flex;
-  flex-direction:column;
+}
+
+/* ======================================================
+   ZAKŁADKA 1: PULPIT — CENTRUM KONDYCJI & PRACA AGENTÓW
+   ====================================================== */
+.hero-glass{
+  padding:24px 26px;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:24px;
+  align-items:center;
+}
+.score-ring{
+  width:104px;height:104px;border-radius:50%;
+  display:grid;place-items:center;position:relative;flex:none;
+  box-shadow:0 12px 30px rgba(15,23,42,.12);
+}
+.score-ring::after{
+  content:"";position:absolute;inset:10px;border-radius:50%;
+  background:var(--ring-center);
+  backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.4);
+}
+.score-inner{position:relative;z-index:1;text-align:center;line-height:1}
+.score-grade{font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.score-pts{font-size:11px;font-weight:650;color:var(--muted);margin-top:3px}
+
+.hero-body{min-width:0}
+.hero-kicker{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 11px;border-radius:999px;
+  background:var(--glass-subtle);border:1px solid var(--glass-border-soft);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--muted-strong);margin-bottom:8px;
+}
+.hero-title{margin:0;font-size:21px;font-weight:750;letter-spacing:-.02em;line-height:1.25}
+.hero-desc{margin:6px 0 0;font-size:13.5px;color:var(--muted-strong);line-height:1.5;max-width:560px}
+.hero-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hchip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:999px;font-size:12px;font-weight:650;
+  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  color:var(--fg);
+}
+.hchip.good{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
+.hchip.warn{background:var(--orange-bg);color:var(--orange-text);border-color:var(--orange-line)}
+.hchip.bad{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.hero-cta{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+
+/* 4 Karty Architektury Wieloagentowej */
+.section-label{
+  margin:22px 0 11px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+}
+.section-label h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.section-label span{font-size:12.5px;color:var(--muted)}
+
+.agents-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+}
+.agent-card{
+  padding:18px;
+  display:flex;flex-direction:column;gap:8px;
+  transition:transform .16s,box-shadow .16s;
+}
+.agent-card.clickable{cursor:pointer}
+.agent-card.clickable:hover{transform:translateY(-2px)}
+.agent-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-ico{
+  width:38px;height:38px;border-radius:12px;
+  display:grid;place-items:center;flex:none;
+  background:var(--blue-soft);color:var(--blue);
+  border:1px solid var(--blue-line);
+}
+.agent-ico.green{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
+.agent-ico.orange{background:var(--orange-bg);color:var(--orange-text);border-color:var(--orange-line)}
+.agent-ico.red{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.agent-ico svg{width:19px;height:19px}
+.agent-pill{
+  font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  padding:3px 8px;border-radius:999px;
+  background:var(--green-bg);color:var(--green-text);
+}
+.agent-name{font-size:13px;font-weight:700;color:var(--fg);margin-top:2px}
+.agent-val{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--fg)}
+.agent-sub{font-size:12px;color:var(--muted-strong);line-height:1.4}
+
+/* Dolny rząd Pulpitu: 4 Filary Ochrony + Trend historii */
+.dash-split{
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+  gap:16px;
+  margin-top:18px;
+}
+.glass-panel{padding:20px 22px;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
+.panel-head h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.panel-head small{font-size:12px;color:var(--muted)}
+
+.pillars-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.pillar-tile{
+  padding:14px 15px;border-radius:16px;
+  background:var(--glass-subtle);
+  border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  cursor:pointer;
+  transition:transform .14s,background .14s,border-color .14s;
+  display:flex;flex-direction:column;gap:8px;min-width:0;
+}
+.pillar-tile:hover{transform:translateY(-2px);background:var(--glass-hover);border-color:var(--blue)}
+.pillar-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pillar-name{font-size:13.5px;font-weight:700;color:var(--fg);line-height:1.3}
+.pillar-desc{font-size:12px;color:var(--muted-strong);line-height:1.35}
+.pillar-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.pillar-dot.ok{background:var(--green);box-shadow:0 0 10px var(--green)}
+.pillar-dot.warn{background:var(--orange);box-shadow:0 0 10px var(--orange)}
+.pillar-dot.bad{background:var(--red);box-shadow:0 0 10px var(--red)}
+
+/* Wykres słupkowy historii w szkle */
+.chart-wrap{
+  flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+  min-height:160px;padding-top:10px;
+}
+.bars{display:flex;gap:10px;align-items:flex-end;height:124px;padding:6px 4px 0}
+.bar-col{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;
+  justify-content:flex-end;cursor:pointer;min-width:0;
+}
+.bar-stick{
+  width:100%;max-width:44px;border-radius:10px 10px 6px 6px;
+  background:var(--bar);
+  border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  transition:transform .14s,filter .14s;min-height:14px;
+  position:relative;
+}
+.bar-col:hover .bar-stick{transform:translateY(-3px);filter:brightness(1.08)}
+.bar-col.active .bar-stick{
+  background:linear-gradient(180deg,#ff6b63 0%,#e02d30 100%);
+  box-shadow:0 8px 18px rgba(224,45,48,.3),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.bar-col.active.clean .bar-stick{
+  background:linear-gradient(180deg,#4ade80 0%,#1fa049 100%);
+  box-shadow:0 8px 18px rgba(31,160,73,.3),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.bar-num{font-size:11.5px;font-weight:700;color:var(--fg)}
+.bar-lbl{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ======================================================
+   ZAKŁADKA 2: ZAGROŻENIA — INTERAKTYWNY PLAN NAPRAWCZY
+   ====================================================== */
+.progress-glass{
+  padding:18px 22px;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+}
+.prog-main{flex:1;min-width:240px}
+.prog-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.prog-head b{font-size:14.5px;color:var(--fg)}
+.prog-head span{font-size:12.5px;font-weight:700;color:var(--green-text)}
+.prog-track{
+  height:10px;border-radius:999px;
+  background:var(--glass-subtle);
+  border:1px solid var(--glass-border-soft);
   overflow:hidden;
 }
-.card h4{
-  margin:0 0 12px;
-  font-size:11px;
-  letter-spacing:.07em;
-  text-transform:uppercase;
-  color:var(--muted);
-  font-weight:600;
-}
-.big{font-size:34px;font-weight:700;line-height:1.05;letter-spacing:-.02em}
-.card-sub{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.4;overflow-wrap:break-word}
-.risk{display:flex;gap:14px;align-items:center;margin-top:2px;min-width:0}
-.risk > div{min-width:0}
-.ring{
-  width:62px;height:62px;border-radius:50%;
-  display:grid;place-items:center;font-weight:700;font-size:20px;
-  position:relative;flex:none;
-}
-.ring::after{content:"";position:absolute;inset:8px;background:var(--surface);border-radius:50%}
-.ring span{position:relative;z-index:1;color:var(--fg)}
-.risk-lvl{font-size:18px;font-weight:700;line-height:1.2;color:var(--fg);overflow-wrap:break-word}
-.risk-hint{font-size:12.5px;color:var(--muted);margin-top:2px;overflow-wrap:break-word}
-.bars{display:flex;gap:7px;align-items:flex-end;height:48px;margin-top:auto;padding-top:4px}
-.bars i{
-  flex:1;background:var(--bar);border-radius:4px;cursor:pointer;
-  transition:opacity .15s,transform .12s;min-height:10px;
-}
-.bars i:hover{opacity:.82;transform:translateY(-1px)}
-.bars i:last-child{background:#ef625c}
-
-/* Sekcja priorytetu #1 i rozkładu kategorii na Pulpicie (bez duplikowania pełnej listy) */
-.dash-lower{
-  display:grid;
-  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
-  gap:16px;
-  margin-top:22px;
-}
-.panel-box{
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:20px 22px;
-  background:var(--surface);
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-}
-.panel-box-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:baseline;
-  gap:10px;
-  margin-bottom:14px;
-}
-.panel-box-head h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
-.panel-box-head a{font-size:13px;color:var(--blue);cursor:pointer;font-weight:500;text-decoration:none}
-.panel-box-head a:hover{text-decoration:underline}
-
-.spotlight{
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-  flex:1;
-}
-.spotlight-top{display:flex;align-items:flex-start;gap:14px}
-.spotlight-title{font-size:16px;font-weight:700;line-height:1.35;color:var(--fg);margin:0 0 4px}
-.spotlight-desc{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted-strong)}
-.spotlight-foot{
-  margin-top:auto;
-  padding-top:12px;
-  border-top:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
+.prog-fill{
+  height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#34c759 0%,#6ee7b7 100%);
+  transition:width .25s ease;
 }
 
-.cat-list{display:flex;flex-direction:column;gap:10px}
-.cat-item{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:10px 12px;
-  border:1px solid var(--line);
-  border-radius:11px;
-  background:var(--surface-alt);
-  cursor:pointer;
-  transition:border-color .13s,background .13s;
+.toolbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin-bottom:14px;
 }
-.cat-item:hover{border-color:var(--blue);background:var(--surface)}
-.cat-item-body{flex:1;min-width:0}
-.cat-item-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}
-.cat-item-name{font-size:13.5px;font-weight:600;color:var(--fg);overflow-wrap:break-word}
-.cat-item-cnt{font-size:12px;font-weight:650;color:var(--muted-strong);white-space:nowrap}
-.cat-track{height:6px;border-radius:999px;background:var(--line-strong);overflow:hidden}
-.cat-fill{height:100%;border-radius:999px}
-.cat-fill.high{background:var(--red)}
-.cat-fill.medium{background:var(--orange)}
-.cat-fill.low{background:var(--yellow)}
+.filter-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fpill{
+  border:1px solid var(--glass-border);
+  background:var(--glass-subtle);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  color:var(--muted-strong);border-radius:999px;
+  padding:6px 13px;font:inherit;font-size:12.5px;font-weight:550;cursor:pointer;
+  transition:all .14s;
+}
+.fpill:hover{background:var(--glass-hover);color:var(--fg)}
+.fpill.on{
+  background:var(--fg);color:var(--ring-center);border-color:var(--fg);font-weight:650;
+}
+html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a;border-color:rgba(255,255,255,.88)}
+.fpill.cat-active{background:var(--blue-soft);color:var(--fg);border-color:var(--blue-line);font-weight:650}
 
-/* Nagłówki list */
-.section-head{
-  margin:14px 0 12px;
-  display:flex;
-  justify-content:space-between;
-  align-items:baseline;
-  gap:12px;
+.toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search-box{
+  padding:8px 14px;border:1px solid var(--glass-border);border-radius:999px;
+  background:var(--glass-subtle);backdrop-filter:blur(14px);
+  color:var(--fg);font:inherit;font-size:13px;outline:none;min-width:210px;
 }
-.section-head h2{
-  margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;
-  display:flex;align-items:baseline;gap:10px;
-}
-.section-head small{font-weight:500;color:var(--muted);font-size:13px}
+.search-box:focus{border-color:var(--blue);background:var(--glass-card-solid)}
 
-/* Lista zagrożeń / historii */
-.list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+/* Grupowanie wg podstrony */
+.group-header{
+  margin:18px 0 8px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:12.5px;font-weight:700;color:var(--muted-strong);
+  padding:0 6px;
+}
+.group-header code{
+  font-size:12.5px;color:var(--fg);background:var(--glass-subtle);
+  padding:3px 10px;border-radius:999px;border:1px solid var(--glass-border);
+}
+
+/* Szklana lista wierszy */
+.list{
+  background:var(--glass-card);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  box-shadow:var(--glass-shadow);
+  overflow:hidden;
+}
 .row{
-  display:flex;gap:15px;align-items:center;
-  padding:15px 18px;border-bottom:1px solid var(--line);
-  cursor:pointer;transition:background .12s;
+  display:flex;gap:14px;align-items:center;
+  padding:15px 18px;border-bottom:1px solid var(--glass-border-soft);
+  cursor:pointer;transition:background .14s;
 }
 .row:last-child{border-bottom:0}
-.row:hover{background:var(--row-hover)}
+.row:hover{background:var(--glass-hover)}
+.row.fixed{opacity:.64}
+.row.fixed .t b{text-decoration:line-through;color:var(--muted-strong)}
+
+.fix-check{
+  width:24px;height:24px;border-radius:8px;
+  border:1.8px solid var(--glass-border-soft);
+  background:var(--glass-subtle);
+  display:grid;place-items:center;cursor:pointer;flex:none;
+  color:transparent;transition:all .15s;padding:0;
+}
+.fix-check:hover{border-color:var(--green)}
+.fix-check.on{
+  background:var(--green);border-color:var(--green);color:#fff;
+  box-shadow:0 4px 12px rgba(52,199,89,.35);
+}
+.fix-check svg{width:14px;height:14px}
+
 .row-ico{
-  width:42px;height:42px;border-radius:11px;
+  width:42px;height:42px;border-radius:13px;
   display:grid;place-items:center;flex:none;
+  border:1px solid transparent;
 }
 .row-ico svg{width:19px;height:19px}
-.row-ico.sm{width:34px;height:34px;border-radius:9px}
-.row-ico.sm svg{width:16px;height:16px}
-.row-ico.lg{width:48px;height:48px;border-radius:13px}
-.row-ico.lg svg{width:22px;height:22px}
-.row-ico.high{background:var(--red-bg);color:var(--red-text)}
-.row-ico.medium{background:var(--orange-bg);color:var(--orange-text)}
-.row-ico.low{background:var(--yellow-bg);color:var(--yellow-text)}
-.row-ico.neutral{background:var(--surface-alt);color:var(--muted-strong)}
+.row-ico.lg{width:50px;height:50px;border-radius:15px}
+.row-ico.lg svg{width:23px;height:23px}
+.row-ico.high{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.row-ico.medium{background:var(--orange-bg);color:var(--orange-text);border-color:var(--orange-line)}
+.row-ico.low{background:var(--yellow-bg);color:var(--yellow-text);border-color:var(--yellow-line)}
+.row-ico.neutral{background:var(--glass-subtle);color:var(--muted-strong);border-color:var(--glass-border-soft)}
 
 .row .t{flex:1;min-width:0}
 .row .t b{
@@ -457,95 +689,72 @@ section#view{padding:8px 32px 32px;flex:1;min-width:0}
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   font-size:12px;color:var(--muted);overflow-wrap:anywhere;
 }
-.row-sub{
-  font-family:inherit;font-size:12.5px;line-height:1.4;display:block;overflow-wrap:break-word;
-}
+.row-sub{font-family:inherit;font-size:12.5px;line-height:1.4;display:block;overflow-wrap:break-word}
 .row-sub code{font-size:12px;color:var(--muted-strong)}
-.row-status{font-size:12.5px;color:var(--muted);white-space:nowrap;flex:none}
 .row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
-.badge{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:650;white-space:nowrap;flex:none}
-.badge.high{background:var(--red-bg);color:var(--red-text)}
-.badge.medium{background:var(--orange-bg);color:var(--orange-text)}
-.badge.low{background:var(--yellow-bg);color:var(--yellow-text)}
-.badge.ok{background:var(--green-bg);color:var(--green-text)}
-.chev{color:#a2a9b6;font-size:18px;line-height:1;transition:transform .12s,color .12s;flex:none}
-.row:hover .chev{transform:translateX(2px);color:var(--muted-strong)}
+.badge{
+  padding:5px 12px;border-radius:999px;font-size:12px;font-weight:650;
+  white-space:nowrap;flex:none;border:1px solid transparent;
+}
+.badge.high{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.badge.medium{background:var(--orange-bg);color:var(--orange-text);border-color:var(--orange-line)}
+.badge.low{background:var(--yellow-bg);color:var(--yellow-text);border-color:var(--yellow-line)}
+.badge.ok{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
+.chev{color:var(--muted);font-size:18px;line-height:1;transition:transform .12s;flex:none}
+.row:hover .chev{transform:translateX(3px);color:var(--fg)}
 
-.empty{padding:42px 24px;text-align:center;color:var(--muted);font-size:14px}
+.empty{padding:44px 24px;text-align:center;color:var(--muted-strong);font-size:14px}
 .guide-steps{
   display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
-  max-width:760px;margin:20px auto 0;text-align:left;
+  max-width:780px;margin:20px auto 0;text-align:left;
 }
 .guide-step{
-  background:var(--surface-alt);border:1px solid var(--line);border-radius:12px;padding:15px 16px;
+  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  border-radius:16px;padding:16px;box-shadow:inset 0 1px 0 var(--glass-highlight);
 }
-.guide-step b{display:block;color:var(--fg);font-size:13.5px;margin:6px 0 4px}
+.guide-step b{display:block;color:var(--fg);font-size:13.5px;margin:8px 0 4px}
 .guide-step span{font-size:12.5px;color:var(--muted-strong)}
 
-/* Filtry w zakładce Zagrożenia */
-.filters{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:12px;flex-wrap:wrap;margin-bottom:14px;
-}
-.filter-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.fpill{
-  border:1px solid var(--line-strong);background:var(--surface);color:var(--muted-strong);
-  border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
-}
-.fpill:hover{background:var(--surface-alt);color:var(--fg)}
-.fpill.on{background:var(--fg);color:var(--surface);border-color:var(--fg)}
-.fpill.cat-active{background:var(--blue-soft);color:var(--blue);border-color:var(--blue);font-weight:600}
-.search-box{
-  padding:7px 14px;border:1px solid var(--line-strong);border-radius:999px;
-  background:var(--surface);color:var(--fg);font:inherit;font-size:13px;outline:none;min-width:220px;
-}
-.search-box:focus{border-color:var(--blue)}
-
-/* Kreator Nowy skan (dedykowana zakładka) */
-.scan-card{
-  background:var(--surface-alt);
-  border:1px solid var(--line-strong);
-  border-radius:16px;
-  padding:22px 24px;
-  max-width:920px;
-}
+/* ======================================================
+   KREATOR NOWY SKAN
+   ====================================================== */
+.scan-card{padding:24px 26px;max-width:940px}
 .step-label{
-  display:flex;align-items:center;gap:8px;
-  font-size:13px;font-weight:650;color:var(--fg);margin:16px 0 8px;
+  display:flex;align-items:center;gap:9px;
+  font-size:13px;font-weight:700;color:var(--fg);margin:16px 0 8px;
 }
 .step-label:first-of-type{margin-top:0}
 .step-num{
-  width:21px;height:21px;border-radius:50%;
-  background:var(--blue-soft);color:var(--blue);
-  font-size:11.5px;font-weight:700;display:grid;place-items:center;flex:none;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--blue-soft);color:var(--fg);border:1px solid var(--blue-line);
+  font-size:11.5px;font-weight:750;display:grid;place-items:center;flex:none;
 }
 .url-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .url-row input[type=text]{
-  flex:1;min-width:240px;padding:11px 16px;
-  border:1px solid var(--line-strong);border-radius:12px;
-  background:var(--surface);font:inherit;font-size:14px;outline:none;color:var(--fg);
+  flex:1;min-width:240px;padding:12px 16px;
+  border:1px solid var(--glass-border);border-radius:14px;
+  background:var(--glass-card-solid);font:inherit;font-size:14px;outline:none;color:var(--fg);
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.05);
 }
-.url-row input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(10,108,240,.14)}
+.url-row input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 
-.mode-grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;
-}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 .mode-card{
   display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
-  width:100%;min-width:0;background:var(--surface);
-  border:1.5px solid var(--line-strong);border-radius:12px;padding:14px 15px;
-  cursor:pointer;transition:border-color .14s,background .14s,box-shadow .14s;
+  width:100%;min-width:0;
+  background:var(--glass-subtle);
+  border:1.5px solid var(--glass-border);
+  border-radius:16px;padding:15px 16px;cursor:pointer;
+  transition:border-color .15s,background .15s,transform .12s,box-shadow .15s;
   text-align:left;overflow:hidden;
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
 }
-.mode-card:hover{border-color:#98a8c4}
+.mode-card:hover{background:var(--glass-hover);transform:translateY(-1px)}
 .mode-card.on{
   border-color:var(--blue);background:var(--blue-soft);
-  box-shadow:0 0 0 2px rgba(10,108,240,.12);
+  box-shadow:0 10px 24px rgba(15,23,42,.12),inset 0 1px 0 var(--glass-highlight);
 }
-.mode-card-top{
-  display:flex;flex-direction:column;align-items:flex-start;gap:6px;
-  width:100%;min-width:0;margin-bottom:8px;
-}
+.mode-card-top{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-width:0;margin-bottom:8px}
 .mode-card b{font-size:14px;font-weight:700;line-height:1.25;color:var(--fg);overflow-wrap:break-word}
 .mode-tag{
   display:inline-block;font-size:11px;font-weight:650;line-height:1.3;
@@ -557,238 +766,218 @@ section#view{padding:8px 32px 32px;flex:1;min-width:0}
 .mode-card p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted-strong);overflow-wrap:break-word}
 
 .attack-preview{
-  margin-top:12px;padding:12px 15px;border-radius:12px;
+  margin-top:12px;padding:13px 16px;border-radius:14px;
   font-size:12.5px;line-height:1.5;display:flex;gap:11px;align-items:flex-start;
+  backdrop-filter:blur(12px);
 }
 .attack-preview.safe{background:var(--green-bg);border:1px solid var(--green-line);color:var(--green-text)}
-.attack-preview.med{background:var(--orange-bg);border:1px solid #f7d5b2;color:var(--orange-text)}
-.attack-preview.hard{background:var(--red-bg);border:1px solid #f5c6c6;color:var(--red-text)}
+.attack-preview.med{background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text)}
+.attack-preview.hard{background:var(--red-bg);border:1px solid var(--red-line);color:var(--red-text)}
 .attack-preview svg{width:18px;height:18px;flex:none;margin-top:1px}
 .attack-preview b{display:block;font-size:13px;margin-bottom:2px}
 
 .opts{display:none;width:100%;font-size:12.5px;color:var(--muted-strong);margin-top:10px}
 .opts.show{display:block}
 .consent-box{
-  margin-top:8px;padding:12px 14px;background:var(--surface);
-  border:1px solid var(--line-strong);border-radius:12px;
+  margin-top:8px;padding:13px 15px;background:var(--glass-subtle);
+  border:1px solid var(--glass-border);border-radius:14px;
 }
-.check-line{
-  display:flex;gap:10px;align-items:flex-start;cursor:pointer;
-  font-size:13px;line-height:1.45;color:var(--fg);
-}
+.check-line{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:13px;line-height:1.45;color:var(--fg)}
 .check-line input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin-top:2px;flex:none}
 .check-detail{color:var(--muted-strong);font-size:12.5px}
 .submit-bar{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 
 /* ======================================================
-   WIDOK SZCZEGÓŁÓW ZAGROŻENIA (ZRZUT EKRANU 2)
+   SZCZEGÓŁY ZAGROŻENIA (Z CZARNYM MIEJSCEM NA ANIMACJĘ)
    ====================================================== */
 .crumb{
-  color:var(--muted);font-size:13px;margin:2px 0 18px;
+  color:var(--muted-strong);font-size:13px;margin:2px 0 18px;
   display:flex;align-items:center;gap:7px;flex-wrap:wrap;
 }
-.crumb button{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;padding:0}
-.crumb button:hover{color:var(--blue);text-decoration:underline}
-.crumb b{color:var(--fg);font-weight:600}
+.crumb button{background:none;border:0;color:var(--muted-strong);cursor:pointer;font:inherit;padding:0}
+.crumb button:hover{color:var(--fg);text-decoration:underline}
+.active-tag{
+  display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;
+  font-size:11px;font-weight:650;color:var(--muted-strong);
+  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  vertical-align:middle;
+}
+.crumb b{color:var(--fg);font-weight:650}
 
 .detail-head{display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
 .detail-head-text{flex:1;min-width:200px}
 .detail-head-text h2{
-  margin:0;font-size:21px;font-weight:700;letter-spacing:-.02em;color:var(--fg);
+  margin:0;font-size:21px;font-weight:750;letter-spacing:-.02em;color:var(--fg);
   line-height:1.28;overflow-wrap:break-word;
 }
-.detail-head-text .detail-sub{display:block;margin-top:4px;font-size:13px;color:var(--muted);overflow-wrap:break-word}
+.detail-head-text .detail-sub{display:block;margin-top:4px;font-size:13px;color:var(--muted-strong);overflow-wrap:break-word}
 
 .detail-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1.52fr) minmax(290px,1fr);
-  gap:20px;
-  align-items:stretch;
+  display:grid;grid-template-columns:minmax(0,1.52fr) minmax(290px,1fr);gap:20px;align-items:stretch;
 }
 
 /* Czarny ekran — miejsce zarezerwowane na przyszłą animację */
 .anim-placeholder{
-  position:relative;border-radius:16px;min-height:286px;
-  background:radial-gradient(ellipse at 50% 42%,#17243b 0%,#0b101b 65%,#070a11 100%);
-  border:1px solid #162033;overflow:hidden;
-  display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;user-select:none;
+  position:relative;border-radius:20px;min-height:290px;
+  background:radial-gradient(ellipse at 50% 42%,#17243b 0%,#0b101b 65%,#06090f 100%);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 18px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);
+  overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  padding:20px 22px;user-select:none;
 }
-.anim-caption-top{
-  font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.74);
-}
+.anim-caption-top{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.76)}
 .anim-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1}
 .anim-play{
-  width:60px;height:60px;border-radius:50%;
-  background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.28);
+  width:64px;height:64px;border-radius:50%;
+  background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.32);
   color:#fff;display:grid;place-items:center;cursor:pointer;
-  transition:transform .16s,background .16s;backdrop-filter:blur(6px);
+  transition:transform .16s,background .16s;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.4);
 }
-.anim-play:hover{transform:scale(1.06);background:rgba(255,255,255,.22)}
+.anim-play:hover{transform:scale(1.07);background:rgba(255,255,255,.25)}
 .anim-play svg{width:22px;height:22px;margin-left:3px}
 .anim-note{
-  font-size:12.5px;color:rgba(255,255,255,.68);text-align:center;
+  font-size:12.5px;color:rgba(255,255,255,.72);text-align:center;
   max-width:340px;opacity:0;transition:opacity .2s;line-height:1.45;
 }
 .anim-note.show{opacity:1}
 .anim-time{
-  align-self:flex-start;background:rgba(0,0,0,.52);border:1px solid rgba(255,255,255,.1);
-  color:rgba(255,255,255,.86);font:500 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
-  padding:3px 9px;border-radius:6px;
+  align-self:flex-start;background:rgba(0,0,0,.52);border:1px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.88);font:500 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:3px 10px;border-radius:8px;backdrop-filter:blur(8px);
 }
 
-/* Karta SZCZEGÓŁY WYKRYCIA */
-.det-card{
-  background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  padding:18px 20px;display:flex;flex-direction:column;min-width:0;overflow:hidden;
-}
-.det-card h4{
-  margin:0 0 10px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;
-  color:var(--muted);font-weight:600;
-}
+.det-card{padding:20px 22px;display:flex;flex-direction:column;overflow:hidden}
+.det-card h4{margin:0 0 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .kv{
   display:flex;justify-content:space-between;align-items:baseline;
-  gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0;
+  gap:12px;padding:10px 0;border-bottom:1px solid var(--glass-border-soft);font-size:13px;min-width:0;
 }
 .kv:last-of-type{border-bottom:0}
-.kv-k{color:var(--muted);flex:none;white-space:nowrap}
-.kv-v{color:var(--fg);text-align:right;min-width:0;overflow-wrap:anywhere;word-break:break-word;font-weight:500}
+.kv-k{color:var(--muted-strong);flex:none;white-space:nowrap}
+.kv-v{color:var(--fg);text-align:right;min-width:0;overflow-wrap:anywhere;word-break:break-word;font-weight:550}
 .kv-v.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
-.kv-v.red{color:var(--red-text);font-weight:600}
-.conf-block{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.kv-v.red{color:var(--red-text);font-weight:650}
+.conf-block{margin-top:auto;padding-top:10px;border-top:1px solid var(--glass-border-soft)}
 .conf-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:8px}
 .conf-head .kv-k{white-space:normal}
 .conf-pct{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:var(--red-text);font-size:13px;flex:none}
-.conf-track{height:7px;border-radius:999px;background:var(--line);overflow:hidden}
-.conf-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#f59e0b 0%,#e53935 100%)}
+.conf-track{height:7px;border-radius:999px;background:var(--glass-subtle);overflow:hidden}
+.conf-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff9500 0%,#ff3b30 100%)}
 
-/* Różowe pigułki skutków */
 .impacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .impact-pill{
   display:inline-flex;align-items:center;gap:8px;
-  background:var(--red-bg);color:var(--red-text);border-radius:10px;
-  padding:9px 14px;font-size:13px;font-weight:550;
+  background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line);
+  backdrop-filter:blur(12px);border-radius:12px;
+  padding:9px 15px;font-size:13px;font-weight:600;
 }
-.impact-pill svg{width:15px;height:15px;flex:none;opacity:.9}
+.impact-pill svg{width:15px;height:15px;flex:none;opacity:.92}
 
-/* Zielony baner ZALECANE DZIAŁANIE */
 .fix-banner{
   margin-top:20px;background:var(--green-bg);border:1px solid var(--green-line);
-  border-radius:14px;padding:18px 22px;
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border-radius:20px;padding:20px 24px;
+  box-shadow:0 12px 30px rgba(31,160,73,.09),inset 0 1px 0 rgba(255,255,255,.45);
 }
 .fix-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .fix-left{display:flex;align-items:center;gap:14px}
 .fix-ico{
-  width:42px;height:42px;border-radius:11px;background:var(--surface);color:var(--green);
-  display:grid;place-items:center;box-shadow:0 1px 3px rgba(15,23,42,.06);flex:none;
+  width:44px;height:44px;border-radius:13px;background:var(--glass-card-solid);color:var(--green-text);
+  display:grid;place-items:center;border:1px solid var(--glass-border);flex:none;
 }
 .fix-ico svg{width:20px;height:20px}
-.fix-kicker{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--green-text)}
-.fix-title{font-size:16px;font-weight:700;color:var(--fg);margin-top:1px}
-.fix-body{display:none;margin-top:16px;padding-top:16px;border-top:1px solid rgba(27,126,60,.18)}
+.fix-kicker{font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--green-text)}
+.fix-title{font-size:16px;font-weight:750;color:var(--fg);margin-top:1px}
+.fix-body{display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--green-line)}
 .fix-body.open{display:block}
 .fix-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .fix-box{
-  background:rgba(255,255,255,.84);border:1px solid rgba(27,126,60,.15);
-  border-radius:12px;padding:15px 17px;min-width:0;overflow-wrap:break-word;
+  background:var(--glass-card-solid);border:1px solid var(--glass-border);
+  border-radius:15px;padding:16px 18px;min-width:0;overflow-wrap:break-word;
 }
-.fix-box h5{margin:0 0 7px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--green-text)}
+.fix-box h5{margin:0 0 7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--green-text)}
 .fix-box p{margin:0;font-size:13.5px;line-height:1.58;color:var(--fg);white-space:pre-wrap;overflow-wrap:break-word}
-.fix-steps{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--fg)}
+.fix-steps{margin:0;padding-left:18px;font-size:13.5px;line-height:1.62;color:var(--fg)}
 .fix-steps li{margin-bottom:5px;overflow-wrap:break-word}
-.fix-actions-row{
-  margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-}
+.fix-actions-row{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tech-details{
-  margin-top:14px;background:rgba(255,255,255,.65);border:1px solid rgba(27,126,60,.16);
-  border-radius:11px;padding:10px 14px;
+  margin-top:14px;background:var(--glass-subtle);border:1px solid var(--glass-border);
+  border-radius:14px;padding:11px 15px;
 }
-.tech-details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted-strong);user-select:none}
+.tech-details summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--muted-strong);user-select:none}
 .tech-meta{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .tech-chip{
-  background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;
+  background:var(--glass-card-solid);border:1px solid var(--glass-border);border-radius:9px;
   padding:4px 10px;font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-strong);
   max-width:100%;overflow-wrap:anywhere;
 }
 .evidence-pre{
-  margin:10px 0 0;padding:12px 14px;background:#111622;color:#e2e8f0;
-  border-radius:10px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+  margin:10px 0 0;padding:12px 14px;background:rgba(10,14,24,.88);color:#e2e8f0;
+  border-radius:12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
   overflow-x:auto;white-space:pre-wrap;word-break:break-all;
 }
 
-/* Ustawienia */
+/* ======================================================
+   USTAWIENIA (LIQUID GLASS)
+   ====================================================== */
 .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.set-card{
-  border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--surface);
-  min-width:0;overflow:hidden;display:flex;flex-direction:column;
-}
-.set-card h3{margin:0 0 4px;font-size:15.5px;font-weight:700}
+.set-card{padding:20px 22px;display:flex;flex-direction:column;overflow:hidden}
+.set-card h3{margin:0 0 4px;font-size:15.5px;font-weight:750}
 .set-card .sub{margin-bottom:14px}
 .set-row{
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
-  gap:10px 14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;
+  gap:10px 14px;padding:11px 0;border-bottom:1px solid var(--glass-border-soft);font-size:13.5px;
 }
 .set-row > div{min-width:0;flex:1 1 180px}
 .set-row:last-of-type{border-bottom:0}
 .set-row-sub{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
 .set-select{
-  padding:7px 12px;border:1px solid var(--line-strong);border-radius:9px;
-  background:var(--surface);font:inherit;font-size:13px;color:var(--fg);max-width:100%;
+  padding:7px 12px;border:1px solid var(--glass-border);border-radius:11px;
+  background:var(--glass-card-solid);font:inherit;font-size:13px;color:var(--fg);max-width:100%;
 }
 .set-actions{margin-top:auto;padding-top:14px;display:flex;gap:10px;flex-wrap:wrap}
 
+/* Segmented control (iOS glass pill) */
 .seg{
-  display:inline-flex;background:var(--surface-alt);border:1px solid var(--line-strong);
-  border-radius:10px;padding:3px;gap:2px;max-width:100%;
+  display:inline-flex;background:var(--glass-subtle);border:1px solid var(--glass-border);
+  border-radius:12px;padding:3px;gap:2px;max-width:100%;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.06);
 }
 .seg button{
   border:0;background:transparent;color:var(--muted-strong);
-  padding:5px 11px;border-radius:7px;font-size:12.5px;font-weight:550;cursor:pointer;
-  transition:background .14s,color .14s,box-shadow .14s;white-space:nowrap;
+  padding:5px 12px;border-radius:9px;font-size:12.5px;font-weight:550;cursor:pointer;
+  transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap;
 }
 .seg button:hover{color:var(--fg)}
 .seg button.on{
-  background:var(--surface);color:var(--fg);font-weight:650;
-  box-shadow:0 1px 3px rgba(15,23,42,.1);
+  background:var(--glass-card-solid);color:var(--fg);font-weight:650;
+  box-shadow:0 3px 10px rgba(15,23,42,.12),inset 0 1px 0 var(--glass-highlight);
 }
-.switch{position:relative;display:inline-block;width:42px;height:24px;flex:none;cursor:pointer}
+
+/* Przełącznik iOS */
+.switch{position:relative;display:inline-block;width:46px;height:26px;flex:none;cursor:pointer}
 .switch input{opacity:0;width:0;height:0;position:absolute}
 .switch span{
-  position:absolute;inset:0;border-radius:999px;background:var(--line-strong);transition:background .16s;
+  position:absolute;inset:0;border-radius:999px;
+  background:rgba(148,163,184,.36);border:1px solid var(--glass-border-soft);
+  transition:background .18s;
 }
 .switch span::after{
-  content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
-  border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .16s;
+  content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;
+  border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22);
+  transition:transform .18s cubic-bezier(.34,1.3,.64,1);
 }
-.switch input:checked + span{background:var(--blue)}
-.switch input:checked + span::after{transform:translateX(18px)}
-
-/* Tryb ciemny — dopracowane kontrasty */
-html[data-theme="dark"] nav a{color:var(--muted-strong)}
-html[data-theme="dark"] nav a:hover{background:rgba(255,255,255,.06);color:var(--fg)}
-html[data-theme="dark"] nav a.on{background:var(--surface-alt);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 1px var(--line-strong)}
-html[data-theme="dark"] .nav-count.zero{background:var(--surface-alt);color:var(--muted)}
-html[data-theme="dark"] .btn.ghost:hover{background:#232b3b;border-color:#424e66}
-html[data-theme="dark"] .btn.del{background:transparent;border-color:rgba(255,122,125,.35);color:var(--red-text)}
-html[data-theme="dark"] .btn.del:hover{background:var(--red-bg)}
-html[data-theme="dark"] .mode-card:hover{border-color:#4d5c7a}
-html[data-theme="dark"] .mode-card.on{background:rgba(59,139,255,.13);border-color:var(--blue)}
-html[data-theme="dark"] .bars i:last-child{background:#f06560}
-html[data-theme="dark"] .row-sub code{color:#a8b3c9}
-html[data-theme="dark"] .conf-track{background:#242c3d}
-html[data-theme="dark"] .fix-box,
-html[data-theme="dark"] .tech-details{background:rgba(20,24,34,.78);border-color:rgba(57,199,101,.24)}
-html[data-theme="dark"] .fpill.on{background:var(--blue);border-color:var(--blue);color:#fff}
-html[data-theme="dark"] .msg.info{background:rgba(59,139,255,.16);color:#8ec0ff;border-color:rgba(59,139,255,.35)}
-html[data-theme="dark"] .msg.err{background:var(--red-bg);color:#ff8f91;border-color:rgba(255,122,125,.35)}
-html[data-theme="dark"] .attack-preview.med{border-color:rgba(238,131,34,.35)}
-html[data-theme="dark"] .attack-preview.hard{border-color:rgba(224,45,48,.35)}
-html[data-theme="dark"] .seg button.on{background:#263044;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-html[data-theme="dark"] .set-select{background:var(--surface-alt)}
+.switch input:checked + span{background:var(--green);border-color:transparent}
+.switch input:checked + span::after{transform:translateX(20px)}
 
 /* Responsywność */
 @media(max-width:1120px){
-  .cards{grid-template-columns:1fr 1fr}
-  .dash-lower,.mode-grid{grid-template-columns:1fr}
+  .agents-grid{grid-template-columns:1fr 1fr}
+  .dash-split,.mode-grid{grid-template-columns:1fr}
+  .hero-glass{grid-template-columns:auto minmax(0,1fr)}
+  .hero-cta{grid-column:1 / -1;flex-direction:row;align-items:center}
 }
 @media(max-width:980px){
   .detail-grid,.fix-grid,.settings-grid,.guide-steps{grid-template-columns:1fr}
@@ -797,23 +986,27 @@ html[data-theme="dark"] .set-select{background:var(--surface-alt)}
   body{padding:0}
   .shell{border-radius:0;border:0;min-height:100vh}
   .workspace{flex-direction:column}
-  aside{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}
+  aside{width:100%;border-right:0;border-bottom:1px solid var(--glass-border-soft);padding:12px 16px}
   .brand{padding:0 0 10px;margin-bottom:8px}
   .brand-full,.nav-spacer,.nav-hint{display:none}
   nav{flex-direction:row;overflow-x:auto}
-  header,section#view{padding-left:18px;padding-right:18px}
-  .msg{margin-left:18px;margin-right:18px}
+  header,section#view{padding-left:16px;padding-right:16px}
+  .msg{margin-left:16px;margin-right:16px}
+  .pillars-grid,.agents-grid{grid-template-columns:1fr}
+  .hero-glass{grid-template-columns:1fr;text-align:center}
+  .score-ring{margin:0 auto}
+  .hero-chips,.hero-cta{justify-content:center}
+  .tb-agent-pill,.tb-clock,.di-sep,.di-sub{display:none}
   .row{flex-wrap:wrap}
-  .row-status{display:none}
 }
 
 /* Druk / Eksport PDF */
 @media print{
-  body{padding:0;background:#fff;color:#14171f}
-  .shell{box-shadow:none;border:0;border-radius:0;max-width:none}
-  .titlebar,aside,.head-actions,.msg,.crumb,.anim-play,.fix-actions-row{display:none!important}
+  body{padding:0;background:#fff!important;color:#14171f!important}
+  .shell,.glass,.list{box-shadow:none!important;background:#fff!important;backdrop-filter:none!important;border-color:#ddd!important}
+  .titlebar,aside,.head-actions,.msg,.crumb,.anim-play,.fix-actions-row,.fix-check{display:none!important}
   .fix-body{display:block!important}
-  header{padding:0 0 12px;border-bottom:1px solid var(--line)}
+  header{padding:0 0 12px;border-bottom:1px solid #ddd}
   section#view{padding:16px 0 0}
 }
 </style>
@@ -821,18 +1014,34 @@ html[data-theme="dark"] .set-select{background:var(--surface-alt)}
 <body>
 <div class="shell">
   <div class="titlebar">
-    <span class="dots"><i></i><i></i><i></i></span>
-    <span class="titlebar-url" id="tb-url">agentguard.local/pulpit</span>
+    <div class="tb-left">
+      <span class="tb-agent-pill" id="tb-agent-pill">
+        <span class="pulse-dot" id="tb-pulse"></span>
+        <span id="tb-agent-text">System gotowy</span>
+      </span>
+    </div>
+
+    <button type="button" class="dynamic-island" id="dynamic-island" onclick="onIslandClick()" title="Kliknij, aby przejść między Pulpitem a zakładką Zacznij naprawę">
+      <span class="di-dot blue"></span>
+      <span class="di-main">Inicjalizacja systemu…</span>
+    </button>
+
+    <div class="tb-right">
+      <span class="tb-clock" id="tb-clock"></span>
+      <button type="button" class="tb-theme-btn" id="tb-theme-btn" onclick="quickToggleTheme()" title="Przełącz tryb jasny / ciemny"></button>
+    </div>
   </div>
 
   <div class="workspace">
     <aside>
       <div class="brand" onclick="go('dash')" title="Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.">
         <div class="brand-row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3l7 3v5c0 4.8-3.1 8.5-7 10-3.9-1.5-7-5.2-7-10V6l7-3z"/>
-            <path d="M9.2 12.2l1.9 1.9 3.9-4"/>
-          </svg>
+          <span class="brand-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l7 3v5c0 4.8-3.1 8.5-7 10-3.9-1.5-7-5.2-7-10V6l7-3z"/>
+              <path d="M9.2 12.2l1.9 1.9 3.9-4"/>
+            </svg>
+          </span>
           <span>AgentGuard</span>
         </div>
         <div class="brand-full">Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</div>
@@ -840,24 +1049,24 @@ html[data-theme="dark"] .set-select{background:var(--surface-alt)}
 
       <nav>
         <a data-view="dash" class="on">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
           Pulpit
         </a>
         <a data-view="threats">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.8-3.1 8.5-7 10-3.9-1.5-7-5.2-7-10V6l7-3z"/></svg>
-          Zagrożenia
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Zacznij naprawę
           <span class="nav-count zero" id="nav-threat-badge" style="display:none">0</span>
         </a>
         <a data-view="scan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
           Nowy skan
         </a>
         <a data-view="history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
           Historia i raporty
         </a>
         <a data-view="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Ustawienia
         </a>
       </nav>
@@ -872,8 +1081,8 @@ html[data-theme="dark"] .set-select{background:var(--surface-alt)}
     <main>
       <header id="page-header">
         <div class="head-left">
-          <h1 id="title">Pulpit bezpieczeństwa</h1>
-          <div class="sub" id="subtitle">Przegląd stanu bezpieczeństwa Twojej strony</div>
+          <h1 id="title">Pulpit kondycji</h1>
+          <div class="sub" id="subtitle">Ocena bezpieczeństwa strony i raport pracy agentów</div>
         </div>
         <div class="head-actions" id="head-actions"></div>
       </header>
@@ -890,23 +1099,55 @@ const APP_FULL="Projekt i implementacja systemu analizy bezpieczeństwa aplikacj
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let current=null, view="dash", detailIdx=0, threatFilter="all", threatCategory="", threatQuery="", polling=null;
-let cachedStatus=null, statusLoading=false;
+let current=null, view="dash", detailIdx=0;
+let threatFilter="all", threatStatusFilter="all", threatPillar="", threatGroup="priority", threatQuery="";
+let polling=null, liveJob=null, cachedStatus=null, statusLoading=false;
 let scanDraft={url:"",mode:"baseline",ajax:false,consent:false};
 
-/* Ustawienia użytkownika zapisywane lokalnie w przeglądarce */
+/* 4 Filary ochrony strony na Pulpicie (mapowanie kategorii) */
+const PILLARS=[
+  {id:"crypto",name:"Szyfrowanie i logowanie",desc:"HTTPS, certyfikat SSL oraz ochrona sesji i ciasteczek",cats:["transport","cookies"],ico:"lock"},
+  {id:"browser",name:"Ochrona przeglądarki",desc:"Nagłówki CSP, clickjacking oraz ochrona przed obcymi domenami",cats:["headers","clickjacking","cross_site"],ico:"shield"},
+  {id:"code",name:"Aktualność i kod strony",desc:"Aktualizacje komponentów, ochrona bazy danych i skryptów",cats:["outdated","injection","xss","third_party"],ico:"code"},
+  {id:"privacy",name:"Prywatność zasobów",desc:"Ukryte pliki, brak wycieków informacji i bezpieczne linki",cats:["files","info_leak","redirect","other"],ico:"eye"},
+];
+
+/* Oznaczone jako naprawione (lokalna checklista w przeglądarce per skan) */
+function loadFixedMap(){
+  try{return JSON.parse(localStorage.getItem("agentguard_fixed")||"{}")}catch(_){return{}}
+}
+let fixedMap=loadFixedMap();
+function fixKey(scanId,f){return `${scanId}:${f.rule_id||f.id}:${f.path||""}`}
+function isFixed(scanId,f){return !!fixedMap[fixKey(scanId,f)]}
+function toggleFixed(e,idx){
+  if(e)e.stopPropagation();
+  if(!current||!current.real[idx])return;
+  const k=fixKey(current.id,current.real[idx]);
+  if(fixedMap[k])delete fixedMap[k];
+  else fixedMap[k]=1;
+  try{localStorage.setItem("agentguard_fixed",JSON.stringify(fixedMap))}catch(_){}
+  updateChrome();
+  if(view==="threats")renderThreats($("#view"));
+  else if(view==="detail")renderDetail($("#view"),idx);
+  else if(view==="dash")renderDash($("#view"));
+}
+function fixedCountFor(scan){
+  if(!scan)return 0;
+  return scan.real.filter(f=>isFixed(scan.id,f)).length;
+}
+
+/* Preferencje aplikacji */
 const DEFAULT_PREFS={
-  theme:"light",       // "light" | "dark" | "system"
-  autoFix:false,       // automatyczne rozwijanie instrukcji naprawy
-  showTech:false,      // domyślne rozwijanie szczegółów technicznych
-  mode:"baseline",     // "baseline" | "focused" | "full"
+  theme:"light",
+  autoFix:false,
+  showTech:false,
+  mode:"baseline",
   ajax:false,
-  spiderMin:0,         // 0 = domyślny (2 min)
-  scanMin:0,           // 0 = domyślny (15 min)
+  spiderMin:0,
+  scanMin:0,
   sound:true,
   notify:false,
 };
-
 function loadPrefs(){
   const p={...DEFAULT_PREFS};
   try{
@@ -921,16 +1162,34 @@ function loadPrefs(){
 let prefs=loadPrefs();
 scanDraft.mode=prefs.mode;
 scanDraft.ajax=!!prefs.ajax;
-
-function persistPrefs(){
-  try{localStorage.setItem("agentguard_prefs",JSON.stringify(prefs))}catch(_){}
-}
+function persistPrefs(){try{localStorage.setItem("agentguard_prefs",JSON.stringify(prefs))}catch(_){}}
 
 const sysDarkQuery=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
 function applyAppearance(){
   const effectiveTheme=prefs.theme==="system"?(sysDarkQuery&&sysDarkQuery.matches?"dark":"light"):prefs.theme;
   document.documentElement.setAttribute("data-theme",effectiveTheme);
+  const tBtn=$("#tb-theme-btn");
+  if(tBtn){
+    tBtn.innerHTML=effectiveTheme==="dark"
+      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    tBtn.title=effectiveTheme==="dark"?"Przełącz na tryb jasny":"Przełącz na tryb ciemny";
+  }
 }
+function quickToggleTheme(){
+  const cur=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+  prefs.theme=cur==="dark"?"light":"dark";
+  persistPrefs();
+  applyAppearance();
+  if(view==="settings")renderSettings(false);
+  updateIsland();
+}
+function updateClock(){
+  const c=$("#tb-clock");
+  if(c)c.textContent=new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+}
+updateClock();
+setInterval(updateClock,15000);
 if(sysDarkQuery){
   const onSysChange=()=>{if(prefs.theme==="system")applyAppearance()};
   if(sysDarkQuery.addEventListener)sysDarkQuery.addEventListener("change",onSysChange);
@@ -957,7 +1216,6 @@ function playDoneSound(){
     tone(880.0,t+0.13,0.28);
   }catch(_){}
 }
-
 function sendDoneNotification(target){
   try{
     if(prefs.notify&&"Notification" in window&&Notification.permission==="granted"){
@@ -968,7 +1226,6 @@ function sendDoneNotification(target){
   }catch(_){}
 }
 
-/* Opisy trybów skanowania / ataku */
 const MODE_META={
   baseline:{
     short:"szybki przegląd (bez ataków)",
@@ -1011,11 +1268,16 @@ function fmtRelative(t){
   if(sameDay)return `dziś ${hm}`;
   return d.toLocaleString("pl-PL",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
 }
-function pluralPozycje(n){
-  if(n===1)return "1 pozycja";
+function fmtShortDate(t){
+  const d=new Date(t);
+  if(isNaN(d))return "";
+  return d.toLocaleDateString("pl-PL",{day:"2-digit",month:"2-digit"});
+}
+function pluralZadania(n){
+  if(n===1)return "1 zadanie";
   const m10=n%10,m100=n%100;
-  if(m10>=2&&m10<=4&&(m100<12||m100>14))return `${n} pozycje`;
-  return `${n} pozycji`;
+  if(m10>=2&&m10<=4&&(m100<12||m100>14))return `${n} zadania`;
+  return `${n} zadań`;
 }
 
 const ICONS={
@@ -1030,42 +1292,32 @@ const ICONS={
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
   link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
   globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></svg>',
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  checkBox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
   play:'<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8.5" r=".6" fill="currentColor"/></svg>',
+  radar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="12" x2="18.5" y2="5.5"/></svg>',
+  filter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
 };
 
 function categoryIcon(cat){
-  const map={
-    injection:"db",xss:"code",files:"file",redirect:"link",clickjacking:"shield",
-    cookies:"lock",cross_site:"mail",outdated:"clock",headers:"shield",
-    info_leak:"eye",third_party:"code",transport:"globe",other:"shield"
-  };
+  const map={injection:"db",xss:"code",files:"file",redirect:"link",clickjacking:"shield",cookies:"lock",cross_site:"mail",outdated:"clock",headers:"shield",info_leak:"eye",third_party:"code",transport:"globe",other:"shield"};
   return ICONS[map[cat]||"shield"];
 }
-
 function categoryPlainType(cat){
   const map={
-    injection:"Włamanie do bazy danych",
-    xss:"Złośliwy kod na stronie",
-    files:"Dostęp do prywatnych plików",
-    redirect:"Fałszywe przekierowanie",
-    clickjacking:"Ukryte przyciski na stronie",
-    cookies:"Słaba ochrona logowania",
-    cross_site:"Podszycie pod użytkownika",
-    outdated:"Przestarzałe oprogramowanie",
-    headers:"Brak ochrony przeglądarki",
-    info_leak:"Zbyt wiele danych o serwerze",
-    third_party:"Skrypty z obcych stron",
-    transport:"Brak pełnego szyfrowania",
+    injection:"Włamanie do bazy danych",xss:"Złośliwy kod na stronie",files:"Dostęp do prywatnych plików",
+    redirect:"Fałszywe przekierowanie",clickjacking:"Ukryte przyciski na stronie",cookies:"Słaba ochrona logowania",
+    cross_site:"Podszycie pod użytkownika",outdated:"Przestarzałe oprogramowanie",headers:"Brak ochrony przeglądarki",
+    info_leak:"Zbyt wiele danych o serwerze",third_party:"Skrypty z obcych stron",transport:"Brak pełnego szyfrowania",
     other:"Błąd w ustawieniach strony"
   };
   return map[cat]||"Problem z konfiguracją";
 }
-
 function categoryImpacts(cat){
   const map={
     injection:[["db","Wyciek bazy klientów"],["user","Przejęcie kont"],["lock","Usunięcie lub zmiana danych"]],
@@ -1084,7 +1336,6 @@ function categoryImpacts(cat){
   };
   return map[cat]||map.other;
 }
-
 function categoryPlainSteps(cat,fallback){
   const map={
     injection:[
@@ -1106,9 +1357,7 @@ function categoryPlainSteps(cat,fallback){
       "Nie pozwalaj, aby adres docelowy przekierowania pochodził bezpośrednio z linku klikniętego przez użytkownika.",
       "Ogranicz przekierowania wyłącznie do podstron wewnątrz Twojej własnej domeny."
     ],
-    clickjacking:[
-      "Włącz w ustawieniach serwera ochronę przed osadzaniem strony w obcych ramkach (nagłówki X-Frame-Options lub CSP frame-ancestors)."
-    ],
+    clickjacking:["Włącz w ustawieniach serwera ochronę przed osadzaniem strony w obcych ramkach (nagłówki X-Frame-Options lub CSP frame-ancestors)."],
     cookies:[
       "Włącz w plikach cookie flagi HttpOnly, Secure oraz SameSite — przeglądarka automatycznie ochroni sesję przed kradzieżą.",
       "Upewnij się, że numer sesji użytkownika nigdy nie pojawia się w adresie URL."
@@ -1143,10 +1392,7 @@ function categoryPlainSteps(cat,fallback){
   return fallback?[fallback]:["Przekaż szczegóły techniczne osobie opiekującej się stroną lub firmie hostingowej."];
 }
 
-function formatPlace(path){
-  if(!path||path==="/")return "Strona główna (/)";
-  return path;
-}
+function formatPlace(path){if(!path||path==="/")return "Strona główna (/)";return path}
 function formatChannelHuman(f){
   const isHttps=(f.uri||"").toLowerCase().startsWith("https://");
   const isPost=(f.method||"").toUpperCase()==="POST";
@@ -1169,9 +1415,9 @@ document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>go(a.dataset.view));
 function go(v,extra){
   view=v;
   if(v==="detail"&&typeof extra==="number")detailIdx=extra;
-  if(v==="scan"&&typeof extra==="string"){scanDraft.url=cleanHost(extra)}
-  if(v==="threats"&&typeof extra==="string"){threatCategory=extra;threatFilter="all"}
-  else if(v!=="threats"&&v!=="detail"){threatCategory=""}
+  if(v==="scan"&&typeof extra==="string")scanDraft.url=cleanHost(extra);
+  if(v==="threats"&&typeof extra==="string"){threatPillar=extra;threatFilter="all"}
+  else if(v!=="threats"&&v!=="detail"){threatPillar=""}
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===(v==="detail"?"threats":v)));
   render();
 }
@@ -1188,6 +1434,8 @@ function poll(){
   clearInterval(polling);
   const tick=async()=>{
     const j=await api("/api/job");
+    liveJob=j.state==="running"?j:null;
+    updateIsland();
     const goBtn=$("#go");
     if(goBtn)goBtn.disabled=j.state==="running";
     const rescanBtn=$("#btn-rescan");
@@ -1195,14 +1443,18 @@ function poll(){
     if(j.state==="running"){
       const modeName=(MODE_META[j.mode]||MODE_META.baseline).short;
       const st=j.status?` — ${esc(j.status)}`:"";
-      setMsg("info",`<span class="spin"></span><span>Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName})${st} Możesz spokojnie przeglądać inne zakładki — wyniki pojawią się automatycznie.</span>`);
+      setMsg("info",`<span class="spin"></span><span>Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName})${st} Możesz przeglądać inne zakładki — wyniki pojawią się automatycznie.</span>`);
     }else{
       clearInterval(polling);polling=null;
+      liveJob=null;
+      updateIsland();
       if(j.state==="done"){
         if(prefs.sound)playDoneSound();
         sendDoneNotification(j.target);
-        setMsg("ok","Gotowe! Skan zakończył się pomyślnie — otwarto podsumowanie wyników.");
+        setMsg("ok","Gotowe! Analiza zakończyła się pomyślnie — zaktualizowano Pulpit kondycji.");
+        cachedStatus=null;
         await load(j.scan_id);
+        fetchStatusAsync(true);
         go("dash");
       }else if(j.state==="error"){
         setMsg("err",esc(j.error));
@@ -1226,45 +1478,102 @@ async function init(){
   if(j.state==="running")poll();
 }
 
-function formatRowSub(f){
-  const place=formatPlace(f.path?f.path.replace(/\s*\[.*\]$/,""):"/");
-  if(f.param)return `<code>${esc(place)}</code> · pole formularza „${esc(f.param)}”`;
-  return `<code>${esc(place)}</code> · ${esc(categoryPlainType(f.category))}`;
+function onIslandClick(){
+  if(liveJob){return}
+  if(!current){openNewScan();return}
+  if(view==="dash")go("threats");
+  else go("dash");
 }
 
-function threatRow(f,i){
-  const status=f.tier==="low"?"obserwowane":"nowe";
-  return `<div class="row" onclick="go('detail',${i})" title="Kliknij, aby zobaczyć prosty opis i instrukcję naprawy">
-    <div class="row-ico ${f.tier}">${categoryIcon(f.category)}</div>
-    <div class="t">
-      <b>${esc(f.title)}</b>
-      <span class="row-sub">${formatRowSub(f)}</span>
-    </div>
-    <span class="row-status">${status}</span>
-    <span class="badge ${f.tier}">${esc(f.tier_label)}</span>
-    <span class="chev">›</span>
-  </div>`;
+function updateIsland(){
+  const island=$("#dynamic-island"), pulse=$("#tb-pulse"), agentTxt=$("#tb-agent-text");
+  if(!island)return;
+  if(liveJob&&liveJob.state==="running"){
+    if(pulse)pulse.className="pulse-dot busy";
+    if(agentTxt)agentTxt.textContent="Trwa sprawdzanie…";
+    island.innerHTML=`
+      <span class="di-dot blue"></span>
+      <span class="di-main">Sprawdzam ${esc(cleanHost(liveJob.target))}</span>
+      <span class="di-tag blue">W toku</span>
+      <span class="di-sep">·</span>
+      <span class="di-sub">Analiza strony</span>`;
+    return;
+  }
+  if(pulse)pulse.className="pulse-dot";
+  if(agentTxt)agentTxt.textContent="System gotowy";
+
+  if(view==="detail"&&current&&current.real[detailIdx]){
+    const f=current.real[detailIdx];
+    const done=isFixed(current.id,f);
+    const tone=done?"ok":(f.tier==="high"?"bad":(f.tier==="medium"?"warn":"warn"));
+    island.innerHTML=`
+      <span class="di-dot ${tone}"></span>
+      <span class="di-main">${esc(categoryPlainType(f.category))}</span>
+      <span class="di-tag ${tone}">${done?"Naprawione":esc(f.tier_label)}</span>
+      <span class="di-sep">·</span>
+      <span class="di-sub">${esc(formatPlace(f.path))}</span>`;
+    return;
+  }
+  if(view==="scan"){
+    island.innerHTML=`
+      <span class="di-dot blue"></span>
+      <span class="di-main">Nowe sprawdzenie strony</span>
+      <span class="di-tag blue">Gotowy</span>`;
+    return;
+  }
+  if(view==="history"){
+    const cnt=cachedStatus?cachedStatus.scans_count:(current&&current.history?current.history.length:0);
+    island.innerHTML=`
+      <span class="di-dot ok"></span>
+      <span class="di-main">Archiwum badań</span>
+      <span class="di-tag ok">${cnt} skanów</span>`;
+    return;
+  }
+  if(view==="settings"){
+    const dark=document.documentElement.getAttribute("data-theme")==="dark";
+    island.innerHTML=`
+      <span class="di-dot blue"></span>
+      <span class="di-main">Ustawienia wyglądu</span>
+      <span class="di-tag blue">${dark?"Ciemne szkło":"Jasne szkło"}</span>`;
+    return;
+  }
+  if(current){
+    const h=computeHealth(current);
+    const rem=Math.max(0,current.real.length-fixedCountFor(current));
+    const tone=h.score>=80?"ok":(h.score>=45?"warn":"bad");
+    island.innerHTML=`
+      <span class="di-dot ${tone}"></span>
+      <span class="di-main">${esc(cleanHost(current.target))}</span>
+      <span class="di-tag ${tone}">Ocena ${h.grade} · ${h.score}/100</span>
+      <span class="di-sep">·</span>
+      <span class="di-sub">${rem>0?pluralZadania(rem):"Wszystko gotowe"}</span>`;
+    return;
+  }
+  island.innerHTML=`
+    <span class="di-dot ok"></span>
+    <span class="di-main">System gotowy</span>
+    <span class="di-tag ok">Dodaj stronę</span>`;
 }
 
 function updateChrome(){
-  const header=$("#page-header"), sub=$("#subtitle"), actions=$("#head-actions"), tb=$("#tb-url");
+  const sub=$("#subtitle"), actions=$("#head-actions");
   const titles={
-    dash:"Pulpit bezpieczeństwa",
-    threats:"Zagrożenia do naprawienia",
+    dash:"Pulpit kondycji",
+    threats:"Zacznij naprawę",
     scan:"Nowy skan strony",
     history:"Historia i raporty",
     settings:"Ustawienia",
     detail:"Szczegóły zagrożenia",
   };
-  $("#title").textContent=titles[view]||"Pulpit bezpieczeństwa";
+  $("#title").textContent=titles[view]||"Pulpit kondycji";
 
   const badge=$("#nav-threat-badge");
   const siteBox=$("#active-site-box");
   if(current){
-    const n=current.real.length;
+    const remaining=Math.max(0,current.real.length-fixedCountFor(current));
     badge.style.display="inline-block";
-    badge.textContent=n;
-    badge.classList.toggle("zero",n===0);
+    badge.textContent=remaining;
+    badge.classList.toggle("zero",remaining===0);
     siteBox.style.display="block";
     $("#active-site-name").textContent=cleanHost(current.target);
   }else{
@@ -1272,43 +1581,30 @@ function updateChrome(){
     siteBox.style.display="none";
   }
 
-  const urls={
-    dash:"agentguard.local/pulpit",
-    threats:"agentguard.local/zagrozenia",
-    scan:"agentguard.local/nowy-skan",
-    history:"agentguard.local/historia",
-    settings:"agentguard.local/ustawienia",
-  };
-  if(view==="detail"&&current&&current.real[detailIdx]){
-    tb.textContent=`agentguard.local/zagrozenia/${current.real[detailIdx].id||("A-"+(detailIdx+1))}`;
-  }else{
-    tb.textContent=urls[view]||"agentguard.local/pulpit";
-  }
-
-  header.classList.toggle("bordered",view==="detail"||view==="settings"||view==="history"||view==="scan");
+  updateIsland();
 
   if(view==="detail"){
     sub.style.display="none";
     actions.innerHTML=`<button type="button" class="btn ghost" onclick="window.print()">Eksport PDF</button>`;
   }else if(view==="scan"){
     sub.style.display="block";
-    sub.textContent="Wpisz adres swojej strony, wybierz zakres testu i uruchom analizę bezpieczeństwa";
+    sub.textContent="Wpisz adres swojej strony, wybierz rodzaj badania i sprawdź jej bezpieczeństwo";
     actions.innerHTML="";
   }else if(view==="history"){
     sub.style.display="block";
-    sub.textContent="Wszystkie wykonane badania wraz z podglądem raportu HTML i zapisem PDF";
+    sub.textContent="Archiwum wszystkich skanów z podglądem raportu HTML i zapisem PDF";
     actions.innerHTML=`<button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Nowy skan</button>`;
   }else if(view==="settings"){
     sub.style.display="block";
-    sub.textContent="Wygląd aplikacji, domyślne parametry badań, stan silnika oraz kopia historii";
+    sub.textContent="Wygląd aplikacji, domyślne parametry badań, powiadomienia i kopia danych";
     actions.innerHTML="";
   }else if(view==="threats"){
     sub.style.display="block";
-    sub.textContent=current?`${cleanHost(current.target)} · kliknij dowolną pozycję, aby poznać szczegóły i instrukcję naprawy`:"Brak aktywnego skanu";
-    actions.innerHTML=current?`<button type="button" class="btn ghost" onclick="window.print()">Eksport PDF</button>`:"";
+    sub.textContent=current?`${cleanHost(current.target)} · odhaczaj naprawione rzeczy i kliknij dowolną, aby zobaczyć instrukcję`:"Brak aktywnego skanu";
+    actions.innerHTML=current?`<button type="button" class="btn ghost" onclick="copyAllPlan()">${ICONS.copy} Kopiuj listę poprawek</button><button type="button" class="btn ghost" onclick="window.print()">PDF</button>`:"";
   }else{
     sub.style.display="block";
-    sub.textContent=current?`${cleanHost(current.target)} · ostatni skan: ${fmtRelative(current.created_at)}`:"Dodaj pierwszą stronę, aby ocenić jej bezpieczeństwo";
+    sub.textContent=current?`${cleanHost(current.target)} · ostatnie badanie: ${fmtRelative(current.created_at)}`:"Dodaj pierwszą stronę, aby ocenić jej kondycję";
     actions.innerHTML=`
       <button type="button" class="btn ghost" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>
       <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current?current.target:'')">${ICONS.refresh} Skanuj ponownie</button>`;
@@ -1322,15 +1618,15 @@ function render(){
   if(view==="history")return renderHistory(v);
   if(view==="settings")return renderSettings(false);
   if(!current){
-    v.innerHTML=`<div class="empty">
-      <b style="font-size:17px;color:var(--fg);display:block;margin-bottom:6px">Witaj w ${APP_SHORT}!</b>
-      <div style="font-size:12.5px;color:var(--muted);max-width:600px;margin:0 auto 14px">${esc(APP_FULL)}</div>
+    v.innerHTML=`<div class="glass empty">
+      <b style="font-size:18px;color:var(--fg);display:block;margin-bottom:6px">Witaj w ${APP_SHORT}!</b>
+      <div style="font-size:12.5px;color:var(--muted-strong);max-width:620px;margin:0 auto 14px">${esc(APP_FULL)}</div>
       <div class="guide-steps">
-        <div class="guide-step"><span class="step-num">1</span><b>Uruchom Nowy skan</b><span>Podaj adres swojej strony i wybierz poziom testu</span></div>
-        <div class="guide-step"><span class="step-num">2</span><b>Sprawdź Pulpit</b><span>Ocenimy ryzyko i odrzucimy fałszywe alarmy</span></div>
-        <div class="guide-step"><span class="step-num">3</span><b>Napraw Zagrożenia</b><span>Otrzymasz jasną instrukcję i wiadomość dla informatyka</span></div>
+        <div class="guide-step"><span class="step-num">1</span><b>Uruchom Nowy skan</b><span>Podaj adres swojej strony i wybierz zakres badania</span></div>
+        <div class="guide-step"><span class="step-num">2</span><b>Sprawdź Pulpit kondycji</b><span>Zobaczysz prostą ocenę A–F, podsumowanie badania i 4 obszary ochrony</span></div>
+        <div class="guide-step"><span class="step-num">3</span><b>Zacznij naprawę</b><span>Odhaczaj poprawki krok po kroku albo wyślij gotowy opis informatykowi</span></div>
       </div>
-      <div style="margin-top:22px"><button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Przejdź do pierwszego skanu</button></div>
+      <div style="margin-top:22px"><button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Rozpocznij pierwszy skan</button></div>
     </div>`;
     return;
   }
@@ -1339,164 +1635,311 @@ function render(){
   if(view==="detail")return renderDetail(v,detailIdx);
 }
 
-function buildRiskConic(high,med,low){
-  const total=high+med+low;
-  if(!total)return "conic-gradient(#22a74b 0 100%)";
-  const a=(high/total)*100, b=a+(med/total)*100;
-  return `conic-gradient(#e02d30 0 ${a.toFixed(1)}%, #f08a24 ${a.toFixed(1)}% ${b.toFixed(1)}%, #dfb319 ${b.toFixed(1)}% 100%)`;
+/* Obliczenie Indeksu Bezpieczeństwa (0–100 pkt) + ocena A+..F */
+function computeHealth(scan){
+  const active=scan.real.filter(f=>!isFixed(scan.id,f));
+  const high=active.filter(f=>f.tier==="high").length;
+  const med=active.filter(f=>f.tier==="medium").length;
+  const low=active.filter(f=>f.tier==="low").length;
+  const score=Math.max(8,Math.min(100,100-high*22-med*9-low*4));
+  if(score>=92)return{score,grade:"A+",color:"#34c759",headline:"Świetna kondycja bezpieczeństwa",desc:"Strona jest bardzo dobrze zabezpieczona — nie znaleźliśmy żadnych pilnych zagrożeń."};
+  if(score>=80)return{score,grade:"A",color:"#34c759",headline:"Dobra kondycja strony",desc:"Wykryto wyłącznie drobne rzeczy, które warto poprawić przy okazji."};
+  if(score>=65)return{score,grade:"B",color:"#38b2ac",headline:"Stabilnie, ale warto wzmocnić ochronę",desc:"Brak poważnych dziur, jednak kilka ważnych ustawień warto poprawić w najbliższym czasie."};
+  if(score>=45)return{score,grade:"C",color:"#ff9500",headline:"Strona wymaga uwagi",desc:"Wykryliśmy istotne braki w ochronie strony. Kliknij „Zacznij naprawę”, aby szybko wdrożyć poprawki."};
+  return{score,grade:"D",color:"#ff3b30",headline:"Wysokie ryzyko — działaj pilnie",desc:"Wykryto poważne zagrożenia, które mogą narazić odwiedzających lub dane strony. Zacznij od pozycji Pilnych."};
 }
 
-/* PULPIT: statystyki + priorytet #1 + rozkład kategorii (bez duplikowania pełnej listy zagrożeń) */
+/* ======================================================
+   TAB 1: PULPIT KONDYCJI & ARCHITEKTURA WIELOAGENTOWA
+   (Zero duplikacji listy zagrożeń — tylko kondycja, agenty, filary i trend!)
+   ====================================================== */
 function renderDash(v){
-  const r=current.real, n=r.length;
-  const high=r.filter(f=>f.tier==="high").length;
-  const med=r.filter(f=>f.tier==="medium").length;
-  const low=r.filter(f=>f.tier==="low").length;
-  const level=n===0?["Bezpieczny","nie znaleziono luk"]
-    :high>0?["Wysoki","wymaga uwagi"]
-    :med>0?["Średni","warto naprawić"]
-    :["Niski","tylko drobne uwagi"];
-  const hist=(current.history||[]).slice(-6);
-  const maxH=Math.max(1,...hist.map(x=>x.real));
-  const barsHtml=hist.length
-    ? hist.map(x=>`<i style="height:${Math.max(18,Math.round((x.real/maxH)*100))}%" title="Kliknij, aby otworzyć skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń" onclick="openScan(${x.id})"></i>`).join("")
-    : `<i style="height:22%"></i>`;
+  const r=current.real, totalReal=r.length;
+  const doneCount=fixedCountFor(current);
+  const remaining=Math.max(0,totalReal-doneCount);
+  const rawTotal=totalReal+(current.noise_count||0);
+  const noisePct=rawTotal>0?Math.round(((current.noise_count||0)/rawTotal)*100):0;
+  const health=computeHealth(current);
+  const pathsCount=current.unique_paths_count||new Set(r.map(f=>f.path)).size||1;
+  const isHttps=String(current.target||"").toLowerCase().startsWith("https://");
 
-  /* Grupowanie zagrożeń wg kategorii (kliknięcie otwiera zakładkę Zagrożenia z filtrem kategorii) */
-  const tierRank={high:3,medium:2,low:1};
-  const catMap={};
-  r.forEach(f=>{
-    const key=f.category||"other";
-    if(!catMap[key])catMap[key]={key,count:0,topTier:f.tier};
-    catMap[key].count++;
-    if((tierRank[f.tier]||0)>(tierRank[catMap[key].topTier]||0))catMap[key].topTier=f.tier;
-  });
-  const cats=Object.values(catMap).sort((a,b)=>(tierRank[b.topTier]-tierRank[a.topTier])||(b.count-a.count));
-  const maxCat=Math.max(1,...cats.map(c=>c.count));
+  /* Trend porównania z poprzednim skanem TEJ SAMEJ strony */
+  const hist=current.history||[];
+  const sameSitePrev=hist.filter(x=>cleanHost(x.target)===cleanHost(current.target)&&x.id<current.id).slice(-1)[0];
+  let trendChip=`<span class="hchip">Pierwsze badanie tej strony</span>`;
+  if(sameSitePrev){
+    const diff=totalReal-sameSitePrev.real;
+    if(diff<0)trendChip=`<span class="hchip good">↓ ${Math.abs(diff)} mniej niż poprzednio</span>`;
+    else if(diff>0)trendChip=`<span class="hchip bad">↑ +${diff} więcej niż poprzednio</span>`;
+    else trendChip=`<span class="hchip">Bez zmian od ostatniego skanu</span>`;
+  }
 
-  const first=r[0];
-  const spotlightHtml=first?`
-    <div class="spotlight">
-      <div class="spotlight-top">
-        <div class="row-ico lg ${first.tier}">${categoryIcon(first.category)}</div>
-        <div style="min-width:0;flex:1">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-            <span class="badge ${first.tier}">${esc(first.tier_label)}</span>
-            <code>${esc(formatPlace(first.path))}</code>
-          </div>
-          <h4 class="spotlight-title">${esc(first.title)}</h4>
+  /* 4 Filary ochrony strony */
+  const pillarCards=PILLARS.map(p=>{
+    const items=r.filter(f=>p.cats.includes(f.category||"other")&&!isFixed(current.id,f));
+    const hasHigh=items.some(f=>f.tier==="high");
+    const hasMed=items.some(f=>f.tier==="medium");
+    const state=items.length===0?"ok":(hasHigh?"bad":(hasMed?"warn":"warn"));
+    const label=items.length===0?"Chronione":(hasHigh?`Pilne (${items.length})`:`Do poprawy (${items.length})`);
+    const badgeCls=items.length===0?"ok":(hasHigh?"high":"medium");
+    return `
+      <div class="pillar-tile" onclick="go('threats','${p.id}')" title="Kliknij, aby zobaczyć zadania naprawcze dla tego obszaru">
+        <div class="pillar-top">
+          <span class="badge ${badgeCls}">${label}</span>
+          <span class="pillar-dot ${state}"></span>
         </div>
-      </div>
-      <p class="spotlight-desc">${esc(first.description)||"Warto zająć się tym zagrożeniem w pierwszej kolejności."}</p>
-      <div class="spotlight-foot">
-        <button type="button" class="btn sm" onclick="go('detail',0)">Zobacz szczegóły i instrukcję →</button>
-        <a style="font-size:13px;color:var(--blue);cursor:pointer;font-weight:500" onclick="go('threats')">Wszystkie zagrożenia (${n})</a>
-      </div>
-    </div>`
-    :`<div class="empty" style="padding:28px 12px">Świetna wiadomość! Na tej stronie nie wykryto realnych zagrożeń do naprawy.</div>`;
+        <div class="pillar-name">${esc(p.name)}</div>
+        <div class="pillar-desc">${esc(p.desc)}</div>
+      </div>`;
+  }).join("");
 
-  const catsHtml=cats.length?`<div class="cat-list">
-    ${cats.slice(0,5).map(c=>`
-      <div class="cat-item" onclick="go('threats','${c.key}')" title="Kliknij, aby zobaczyć zagrożenia z tej kategorii">
-        <div class="row-ico sm ${c.topTier}">${categoryIcon(c.key)}</div>
-        <div class="cat-item-body">
-          <div class="cat-item-row">
-            <span class="cat-item-name">${esc(categoryPlainType(c.key))}</span>
-            <span class="cat-item-cnt">${pluralPozycje(c.count)}</span>
-          </div>
-          <div class="cat-track"><div class="cat-fill ${c.topTier}" style="width:${Math.round((c.count/maxCat)*100)}%"></div></div>
-        </div>
-        <span class="chev">›</span>
-      </div>`).join("")}
-  </div>`
-  :`<div class="empty" style="padding:28px 12px">Brak kategorii problemów dla ostatniego skanu.</div>`;
+  /* Wykres trendu w historii */
+  const recentHist=hist.slice(-6);
+  const maxH=Math.max(1,...recentHist.map(x=>x.real));
+  const barsHtml=recentHist.length
+    ? recentHist.map(x=>{
+        const isAct=x.id===current.id;
+        const hPct=Math.max(16,Math.round((x.real/maxH)*100));
+        return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń">
+          <span class="bar-num">${x.real}</span>
+          <div class="bar-stick" style="height:${hPct}%"></div>
+          <span class="bar-lbl">${esc(fmtShortDate(x.created_at)||("#"+x.id))}</span>
+        </div>`;
+      }).join("")
+    : `<div class="empty" style="padding:18px">Brak historii skanów</div>`;
 
   v.innerHTML=`
-    <div class="cards">
-      <div class="card">
-        <h4>Poziom ryzyka</h4>
-        <div class="risk">
-          <div class="ring" style="background:${buildRiskConic(high,med,low)}"><span>${n}</span></div>
-          <div>
-            <div class="risk-lvl">${level[0]}</div>
-            <div class="risk-hint">${level[1]}</div>
-          </div>
+    <div class="glass hero-glass">
+      <div class="score-ring" style="background:conic-gradient(${health.color} ${health.score}%, rgba(148,163,184,.22) 0)">
+        <div class="score-inner">
+          <div class="score-grade">${health.grade}</div>
+          <div class="score-pts">${health.score}/100 pkt</div>
         </div>
       </div>
-      <div class="card">
-        <h4>Realne zagrożenia</h4>
-        <div class="big" style="color:var(--red)">${n}</div>
-        <div class="card-sub">${high} pilne · ${med} ważne · ${low} drobne</div>
+
+      <div class="hero-body">
+        <div class="hero-kicker">Indeks bezpieczeństwa · ${esc(cleanHost(current.target))}</div>
+        <h2 class="hero-title">${esc(health.headline)}</h2>
+        <p class="hero-desc">${esc(health.desc)}</p>
+        <div class="hero-chips">
+          ${trendChip}
+          <span class="hchip good">Odfiltrowano ${noisePct}% szumu (${current.noise_count} alarmów)</span>
+          ${doneCount>0?`<span class="hchip good">Naprawiono już ${doneCount}/${totalReal}</span>`:""}
+        </div>
       </div>
-      <div class="card">
-        <h4>Odrzucony szum</h4>
-        <div class="big" style="color:var(--green)">${current.noise_count}</div>
-        <div class="card-sub">fałszywe alarmy</div>
-      </div>
-      <div class="card">
-        <h4>Historia skanów</h4>
-        <div class="bars">${barsHtml}</div>
-        <div class="card-sub" style="margin-top:6px;font-size:11.5px">kliknij słupek, aby otworzyć</div>
+
+      <div class="hero-cta">
+        <button type="button" class="btn" onclick="go('threats')">
+          ${remaining>0?`Zacznij naprawę (${remaining}) →`:"Zobacz listę poprawek →"}
+        </button>
       </div>
     </div>
 
-    <div class="dash-lower">
-      <div class="panel-box">
-        <div class="panel-box-head">
-          <h3>Od czego zacząć (priorytet #1)</h3>
-          ${n?`<a onclick="go('threats')">Pełna lista (${n})</a>`:""}
+    <div class="section-label">
+      <h2>Jak sprawdziliśmy Twoją stronę</h2>
+      <span>4 proste kroki, które wykonał za Ciebie program</span>
+    </div>
+    <div class="agents-grid">
+      <div class="glass agent-card">
+        <div class="agent-top">
+          <div class="agent-ico">${ICONS.radar}</div>
+          <span class="agent-pill">Gotowe</span>
         </div>
-        ${spotlightHtml}
+        <div class="agent-name">Przejrzane podstrony</div>
+        <div class="agent-val">${pathsCount}</div>
+        <div class="agent-sub">Zbadanych zakładek i adresów · ${isHttps?"bezpieczne połączenie HTTPS":"zwykłe połączenie HTTP"}</div>
       </div>
 
-      <div class="panel-box">
-        <div class="panel-box-head">
-          <h3>Problemy według kategorii</h3>
-          ${cats.length?`<a onclick="go('threats')">Filtruj w Zagrożeniach</a>`:""}
+      <div class="glass agent-card">
+        <div class="agent-top">
+          <div class="agent-ico orange">${ICONS.shield}</div>
+          <span class="agent-pill">Gotowe</span>
         </div>
-        ${catsHtml}
+        <div class="agent-name">Sprawdzone ostrzeżenia</div>
+        <div class="agent-val">${rawTotal}</div>
+        <div class="agent-sub">Wszystkich potencjalnych uwag znalezionych na Twojej stronie</div>
+      </div>
+
+      <div class="glass agent-card">
+        <div class="agent-top">
+          <div class="agent-ico green">${ICONS.filter}</div>
+          <span class="agent-pill">-${noisePct}% zbędnych</span>
+        </div>
+        <div class="agent-name">Odrzucone fałszywe alarmy</div>
+        <div class="agent-val">${current.noise_count}</div>
+        <div class="agent-sub">Nieistotnych uwag, którymi nie musisz się przejmować</div>
+      </div>
+
+      <div class="glass agent-card clickable" onclick="go('threats')" title="Przejdź do zakładki Zacznij naprawę">
+        <div class="agent-top">
+          <div class="agent-ico ${remaining?"red":"green"}">${ICONS.spark}</div>
+          <span class="agent-pill">${doneCount}/${totalReal} gotowe</span>
+        </div>
+        <div class="agent-name">Rzeczy do poprawy</div>
+        <div class="agent-val">${remaining}</div>
+        <div class="agent-sub">${remaining>0?"Czeka na Ciebie w zakładce „Zacznij naprawę” →":"Wszystko zostało już oznaczone jako naprawione!"}</div>
+      </div>
+    </div>
+
+    <div class="dash-split">
+      <div class="glass glass-panel">
+        <div class="panel-head">
+          <h3>4 obszary ochrony strony</h3>
+          <small>Kliknij obszar, aby przejść do jego poprawek</small>
+        </div>
+        <div class="pillars-grid">${pillarCards}</div>
+      </div>
+
+      <div class="glass glass-panel">
+        <div class="panel-head">
+          <h3>Historia wykryć w czasie</h3>
+          <small>Kliknij słupek, aby otworzyć dany skan</small>
+        </div>
+        <div class="chart-wrap">
+          <div class="bars">${barsHtml}</div>
+        </div>
       </div>
     </div>`;
 }
 
-/* ZAGROŻENIA: jedyna, pełna lista wykrytych luk z filtrami i wyszukiwarką */
+/* ======================================================
+   TAB 2: PLAN NAPRAWCZY (INTERAKTYWNA CHECKLISTA ZADAŃ)
+   ====================================================== */
+function formatRowSub(f){
+  const place=formatPlace(f.path?f.path.replace(/\s*\[.*\]$/,""):"/");
+  if(f.param)return `<code>${esc(place)}</code> · pole formularza „${esc(f.param)}”`;
+  return `<code>${esc(place)}</code> · ${esc(categoryPlainType(f.category))}`;
+}
+
+function threatRow(f,i){
+  const done=isFixed(current.id,f);
+  return `<div class="row ${done?"fixed":""}" onclick="go('detail',${i})" title="Kliknij, aby zobaczyć szczegóły i instrukcję naprawy">
+    <button type="button" class="fix-check ${done?"on":""}" onclick="toggleFixed(event,${i})" title="${done?"Cofnij oznaczenie naprawy":"Oznacz jako naprawione"}" aria-label="Oznacz jako naprawione">
+      ${ICONS.check}
+    </button>
+    <div class="row-ico ${f.tier}">${categoryIcon(f.category)}</div>
+    <div class="t">
+      <b>${esc(f.title)}</b>
+      <span class="row-sub">${formatRowSub(f)}</span>
+    </div>
+    <span class="badge ${done?"ok":f.tier}">${done?"Naprawione":esc(f.tier_label)}</span>
+    <span class="chev">›</span>
+  </div>`;
+}
+
 function renderThreats(v){
   const r=current.real;
-  const counts={all:r.length,high:r.filter(f=>f.tier==="high").length,medium:r.filter(f=>f.tier==="medium").length,low:r.filter(f=>f.tier==="low").length};
+  const total=r.length;
+  const doneCnt=fixedCountFor(current);
+  const pct=total?Math.round((doneCnt/total)*100):100;
+
+  const activePillarObj=PILLARS.find(p=>p.id===threatPillar);
+  const counts={
+    all:r.length,
+    high:r.filter(f=>f.tier==="high").length,
+    medium:r.filter(f=>f.tier==="medium").length,
+    low:r.filter(f=>f.tier==="low").length,
+  };
   const q=threatQuery.trim().toLowerCase();
-  const filtered=r.map((f,idx)=>({f,idx})).filter(({f})=>{
-    if(threatCategory&&(f.category||"other")!==threatCategory)return false;
+  const filtered=r.map((f,idx)=>({f,idx,done:isFixed(current.id,f)})).filter(({f,done})=>{
+    if(activePillarObj&&!activePillarObj.cats.includes(f.category||"other"))return false;
     if(threatFilter!=="all"&&f.tier!==threatFilter)return false;
+    if(threatStatusFilter==="todo"&&done)return false;
+    if(threatStatusFilter==="done"&&!done)return false;
     if(q&&!`${f.title} ${f.name} ${f.path} ${categoryPlainType(f.category)}`.toLowerCase().includes(q))return false;
     return true;
   });
+
   const pill=(key,label)=>`<button type="button" class="fpill ${threatFilter===key?"on":""}" onclick="setThreatFilter('${key}')">${label} (${counts[key]})</button>`;
+
+  let listHtml="";
+  if(!filtered.length){
+    listHtml=`<div class="list"><div class="empty">${total===0?"Brak zagrożeń — Twoja strona jest czysta!":"Brak zadań pasujących do wybranych filtrów."}</div></div>`;
+  }else if(threatGroup==="path"){
+    const byPath={};
+    filtered.forEach(item=>{
+      const p=formatPlace(item.f.path?item.f.path.replace(/\s*\[.*\]$/,""):"/");
+      if(!byPath[p])byPath[p]=[];
+      byPath[p].push(item);
+    });
+    listHtml=Object.entries(byPath).map(([place,items])=>`
+      <div class="group-header">
+        <code>${esc(place)}</code>
+        <span>${pluralZadania(items.length)}</span>
+      </div>
+      <div class="list">${items.map(({f,idx})=>threatRow(f,idx)).join("")}</div>
+    `).join("");
+  }else{
+    listHtml=`<div class="list">${filtered.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`;
+  }
+
   v.innerHTML=`
-    <div class="filters">
+    <div class="glass progress-glass">
+      <div class="prog-main">
+        <div class="prog-head">
+          <b>Postęp realizacji napraw dla ${esc(cleanHost(current.target))}</b>
+          <span>${doneCnt} z ${total} ukończono (${pct}%)</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="seg">
+        <button type="button" class="${threatStatusFilter==="all"?"on":""}" onclick="setThreatStatus('all')">Wszystkie</button>
+        <button type="button" class="${threatStatusFilter==="todo"?"on":""}" onclick="setThreatStatus('todo')">Do zrobienia</button>
+        <button type="button" class="${threatStatusFilter==="done"?"on":""}" onclick="setThreatStatus('done')">Naprawione</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
       <div class="filter-pills">
         ${pill("all","Wszystkie")}
         ${pill("high","Pilne")}
         ${pill("medium","Ważne")}
         ${pill("low","Warto poprawić")}
-        ${threatCategory?`<button type="button" class="fpill cat-active" onclick="clearThreatCategory()">Kategoria: ${esc(categoryPlainType(threatCategory))} ×</button>`:""}
+        ${activePillarObj?`<button type="button" class="fpill cat-active" onclick="clearThreatPillar()">Filar: ${esc(activePillarObj.name)} ×</button>`:""}
       </div>
-      <input type="search" class="search-box" placeholder="Szukaj zagrożenia lub ścieżki…" value="${esc(threatQuery)}" oninput="setThreatQuery(this.value)">
+      <div class="toolbar-right">
+        <div class="seg" title="Sposób grupowania listy">
+          <button type="button" class="${threatGroup==="priority"?"on":""}" onclick="setThreatGroup('priority')">Wg priorytetu</button>
+          <button type="button" class="${threatGroup==="path"?"on":""}" onclick="setThreatGroup('path')">Wg podstrony</button>
+        </div>
+        <input type="search" class="search-box" placeholder="Szukaj zadania lub ścieżki…" value="${esc(threatQuery)}" oninput="setThreatQuery(this.value)">
+      </div>
     </div>
-    <div class="list">
-      ${filtered.length?filtered.map(({f,idx})=>threatRow(f,idx)).join(""):'<div class="empty">Brak zagrożeń pasujących do wybranych kryteriów.</div>'}
-    </div>`;
+
+    ${listHtml}`;
 }
 
 function setThreatFilter(k){threatFilter=k;renderThreats($("#view"))}
-function clearThreatCategory(){threatCategory="";renderThreats($("#view"))}
+function setThreatStatus(k){threatStatusFilter=k;renderThreats($("#view"))}
+function setThreatGroup(g){threatGroup=g;renderThreats($("#view"))}
+function clearThreatPillar(){threatPillar="";renderThreats($("#view"))}
 function setThreatQuery(val){threatQuery=val;renderThreats($("#view"))}
 
-/* NOWY SKAN: dedykowany 3-krokowy kreator uruchomienia skanu */
+function copyAllPlan(){
+  if(!current)return;
+  const todo=current.real.filter(f=>!isFixed(current.id,f));
+  if(!todo.length){setMsg("ok","Wszystkie zadania są już oznaczone jako naprawione!");return}
+  const lines=[
+    `Lista poprawek bezpieczeństwa dla strony ${cleanHost(current.target)} (wygenerowano w ${APP_SHORT}):`,
+    `Pozostało do poprawy: ${todo.length} pozycji`,
+    ``,
+    ...todo.map((f,i)=>`${i+1}. [${f.tier_label.toUpperCase()}] ${f.title}\n   Gdzie: ${f.uri||f.path}${f.param?` (parametr: ${f.param})`:""}\n   Technicznie: ${f.name}${f.cwe?` (CWE-${f.cwe})`:""}\n   Jak naprawić: ${f.solution||"Sprawdź ustawienia bezpieczeństwa."}`),
+  ].join("\n\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(lines).then(()=>setMsg("ok",`Skopiowano listę poprawek (${todo.length} pozycji) — możesz wkleić ją informatykowi.`));
+  }else{
+    prompt("Skopiuj listę poprawek:",lines);
+  }
+}
+
+/* ======================================================
+   TAB 3: NOWY SKAN
+   ====================================================== */
 function renderNewScan(v){
   const mode=MODE_META[scanDraft.mode]?scanDraft.mode:"baseline";
   const meta=MODE_META[mode];
   v.innerHTML=`
-    <div class="scan-card">
+    <div class="glass scan-card">
       <form id="form" autocomplete="off">
         <input type="hidden" id="mode" value="${mode}">
 
@@ -1549,25 +1992,12 @@ function renderNewScan(v){
 
   $("#form").onsubmit=submitScanForm;
 }
-
-function selectScanMode(mode){
-  scanDraft.mode=mode;
-  renderNewScan($("#view"));
-}
-
+function selectScanMode(mode){scanDraft.mode=mode;renderNewScan($("#view"))}
 async function submitScanForm(e){
   e.preventDefault();
-  if(!$("#consent").checked){
-    setMsg("err","Zaznacz najpierw pole zgody w kroku 3, aby potwierdzić, że możesz skanować tę stronę.");
-    return;
-  }
+  if(!$("#consent").checked){setMsg("err","Zaznacz najpierw pole zgody w kroku 3, aby potwierdzić, że możesz skanować tę stronę.");return}
   try{
-    const payload={
-      url:$("#url").value,
-      mode:scanDraft.mode,
-      consent:true,
-      ajax:!!scanDraft.ajax,
-    };
+    const payload={url:$("#url").value,mode:scanDraft.mode,consent:true,ajax:!!scanDraft.ajax};
     if(prefs.spiderMin>0)payload.spider_minutes=prefs.spiderMin;
     if(prefs.scanMin>0)payload.max_scan_minutes=prefs.scanMin;
     await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
@@ -1575,7 +2005,9 @@ async function submitScanForm(e){
   }catch(err){setMsg("err",esc(err.message))}
 }
 
-/* SZCZEGÓŁY ZAGROŻENIA */
+/* ======================================================
+   SZCZEGÓŁY ZAGROŻENIA
+   ====================================================== */
 function copyDevMessage(i){
   const f=current&&current.real[i];
   if(!f)return;
@@ -1591,7 +2023,7 @@ function copyDevMessage(i){
     f.solution||"Sprawdź konfigurację zabezpieczeń dla wskazanego adresu.",
   ].filter(x=>x!==null).join("\n");
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(lines).then(()=>setMsg("ok","Skopiowano gotową wiadomość — możesz ją teraz wkleić w mailu lub na czacie dla informatyka."));
+    navigator.clipboard.writeText(lines).then(()=>setMsg("ok","Skopiowano gotową wiadomość — możesz ją wkleić w mailu lub na czacie dla informatyka."));
   }else{
     prompt("Skopiuj poniższą wiadomość dla informatyka:",lines);
   }
@@ -1606,10 +2038,11 @@ function renderDetail(v,i){
   const steps=categoryPlainSteps(f.category,f.solution);
   const subLine=`${categoryPlainType(f.category)} · ${channel}`;
   const openFix=!!prefs.autoFix;
+  const done=isFixed(current.id,f);
 
   v.innerHTML=`
     <div class="crumb">
-      <button type="button" onclick="go('threats')">Zagrożenia</button>
+      <button type="button" onclick="go('threats')">Zacznij naprawę</button>
       <span>/</span>
       <b>${esc(f.title)}</b>
     </div>
@@ -1620,7 +2053,10 @@ function renderDetail(v,i){
         <h2>${esc(f.title)}</h2>
         <span class="detail-sub">${esc(subLine)}</span>
       </div>
-      <span class="badge ${f.tier}">${esc(f.tier_label)}</span>
+      <button type="button" class="btn ${done?"ghost":"sm"}" onclick="toggleFixed(null,${i})">
+        ${done?"✓ Oznaczono jako naprawione":"Oznacz jako naprawione"}
+      </button>
+      <span class="badge ${done?"ok":f.tier}">${done?"Naprawione":esc(f.tier_label)}</span>
     </div>
 
     <div class="detail-grid">
@@ -1636,7 +2072,7 @@ function renderDetail(v,i){
         <div class="anim-time">0:12</div>
       </div>
 
-      <div class="det-card">
+      <div class="glass det-card">
         <h4>Szczegóły wykrycia</h4>
         <div class="kv"><span class="kv-k">Rodzaj problemu</span><span class="kv-v">${esc(categoryPlainType(f.category))}</span></div>
         <div class="kv"><span class="kv-k">Gdzie wykryto</span><span class="kv-v mono red">${esc(formatPlace(f.path))}</span></div>
@@ -1660,7 +2096,7 @@ function renderDetail(v,i){
     <div class="fix-banner">
       <div class="fix-top">
         <div class="fix-left">
-          <div class="fix-ico">${ICONS.check}</div>
+          <div class="fix-ico">${ICONS.checkBox}</div>
           <div>
             <div class="fix-kicker">Zalecane działanie</div>
             <div class="fix-title">Jak to naprawić</div>
@@ -1702,11 +2138,7 @@ function renderDetail(v,i){
       </div>
     </div>`;
 }
-
-function onAnimPlaceholderClick(){
-  const n=$("#anim-note");
-  if(n)n.classList.toggle("show");
-}
+function onAnimPlaceholderClick(){const n=$("#anim-note");if(n)n.classList.toggle("show")}
 function toggleFixBody(){
   const b=$("#fix-body"), btn=$("#toggle-fix-btn");
   if(!b)return;
@@ -1714,19 +2146,22 @@ function toggleFixBody(){
   btn.textContent=open?"Ukryj instrukcję ↑":"Pokaż instrukcję →";
 }
 
-/* HISTORIA I RAPORTY: połączona zakładka (zero duplikowania listy skanów i raportów) */
+/* ======================================================
+   TAB 4: HISTORIA I RAPORTY
+   ====================================================== */
 async function renderHistory(v){
   const list=await api("/api/scans");
   v.innerHTML=`
-    <div class="section-head" style="margin-top:6px">
-      <h2><span>Wykonane skany i raporty</span><small>${list.length}</small></h2>
+    <div class="section-label" style="margin-top:4px">
+      <h2>Wykonane skany i gotowe raporty</h2>
+      <span>Łącznie: ${list.length}</span>
     </div>
     <div class="list">
       ${list.length?list.map(s=>`
         <div class="row" onclick="openScan(${s.id})">
           <div class="row-ico ${s.real?"high":"neutral"}">${ICONS.globe}</div>
           <div class="t">
-            <b>${esc(cleanHost(s.target))}${current&&current.id===s.id?' <span style="font-size:11.5px;font-weight:600;color:var(--blue)">(aktywny)</span>':""}</b>
+            <b>${esc(cleanHost(s.target))}${current&&current.id===s.id?' <span class="active-tag">aktywny</span>':""}</b>
             <span class="row-sub">Skan #${s.id} · wykonano: ${esc(fmtRelative(s.created_at))}</span>
           </div>
           <span class="badge ${s.real?"high":"ok"}">${s.real?`${s.real} do naprawy`:"Bezpieczna"}</span>
@@ -1738,14 +2173,11 @@ async function renderHistory(v){
         </div>`).join(""):'<div class="empty">Brak zapisanych skanów. Przejdź do zakładki <b>Nowy skan</b>, aby wykonać pierwsze badanie.</div>'}
     </div>`;
 }
+async function printScan(id){await load(id);go("dash");setTimeout(()=>window.print(),150)}
 
-async function printScan(id){
-  await load(id);
-  go("dash");
-  setTimeout(()=>window.print(),150);
-}
-
-/* USTAWIENIA: natychmiastowe renderowanie bez czekania na Docker */
+/* ======================================================
+   TAB 5: USTAWIENIA (NATYCHMIASTOWE, BEZ CZEKANIA NA DOCKER)
+   ====================================================== */
 function statusRowsHtml(st){
   if(!st){
     return `
@@ -1767,7 +2199,6 @@ function statusRowsHtml(st){
       <span class="badge ${st.zap_image_ready?"ok":"medium"}">${st.zap_image_ready?"Gotowy":"Pobierze się sam"}</span>
     </div>`;
 }
-
 function dbRowsHtml(st){
   return `
     <div class="set-row">
@@ -1779,20 +2210,15 @@ function dbRowsHtml(st){
       <code>${esc(st?st.db_path:"scans.db")}</code>
     </div>`;
 }
-
 async function fetchStatusAsync(force=false){
   if(statusLoading||(cachedStatus&&!force))return;
   statusLoading=true;
   try{
     cachedStatus=await api("/api/status");
-    const eng=$("#set-engine-rows");
-    if(eng)eng.innerHTML=statusRowsHtml(cachedStatus);
-    const dbBox=$("#set-db-rows");
-    if(dbBox)dbBox.innerHTML=dbRowsHtml(cachedStatus);
-  }catch(_){
-  }finally{
-    statusLoading=false;
-  }
+    const eng=$("#set-engine-rows");if(eng)eng.innerHTML=statusRowsHtml(cachedStatus);
+    const dbBox=$("#set-db-rows");if(dbBox)dbBox.innerHTML=dbRowsHtml(cachedStatus);
+  }catch(_){}
+  finally{statusLoading=false}
 }
 
 function renderSettings(forceStatus=false){
@@ -1806,18 +2232,18 @@ function renderSettings(forceStatus=false){
   const notifDenied=notifSupported&&Notification.permission==="denied";
 
   v.innerHTML=`
-    <div class="settings-grid" style="margin-top:8px">
-      <div class="set-card">
+    <div class="settings-grid" style="margin-top:6px">
+      <div class="glass set-card">
         <h3>Wygląd i wygoda</h3>
-        <div class="sub">Dopasuj kolorystykę i sposób prezentacji wyników</div>
+        <div class="sub">Motyw Liquid Glass oraz sposób prezentacji instrukcji</div>
 
         <div class="set-row">
-          <div>Motyw kolorystyczny<span class="set-row-sub">Tryb ciemny mniej męczy oczy wieczorem</span></div>
+          <div>Motyw kolorystyczny<span class="set-row-sub">Jasne szkło w dzień, ciemne szkło wieczorem</span></div>
           ${seg("theme",prefs.theme,[["light","Jasny"],["dark","Ciemny"],["system","Systemowy"]])}
         </div>
 
         <div class="set-row">
-          <div>Rozwijaj instrukcję naprawy automatycznie<span class="set-row-sub">Od razu pokazuje kroki naprawy po otwarciu zagrożenia</span></div>
+          <div>Rozwijaj instrukcję naprawy automatycznie<span class="set-row-sub">Od razu pokazuje kroki naprawy po otwarciu zadania</span></div>
           ${sw("autoFix",prefs.autoFix)}
         </div>
 
@@ -1827,9 +2253,9 @@ function renderSettings(forceStatus=false){
         </div>
       </div>
 
-      <div class="set-card">
+      <div class="glass set-card">
         <h3>Domyślne opcje badania i powiadomienia</h3>
-        <div class="sub">Ustawienia stosowane automatycznie w zakładce Nowy skan</div>
+        <div class="sub">Stosowane automatycznie w zakładce Nowy skan</div>
 
         <div class="set-row">
           <div>Domyślny rodzaj badania<span class="set-row-sub">Na start polecamy bezpieczny Szybki przegląd</span></div>
@@ -1846,7 +2272,7 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Limit szukania podstron<span class="set-row-sub">Ile maksymalnie minut skaner zbiera linki na stronie</span></div>
+          <div>Limit szukania podstron<span class="set-row-sub">Maksymalny czas zbierania linków na stronie</span></div>
           <select class="set-select" onchange="setPref('spiderMin',Number(this.value))">
             <option value="0" ${prefs.spiderMin===0?"selected":""}>Domyślny (2 min)</option>
             <option value="1" ${prefs.spiderMin===1?"selected":""}>Szybki (1 min)</option>
@@ -1867,7 +2293,7 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Dźwięk po zakończeniu skanu<span class="set-row-sub">Delikatny dźwięk, gdy badanie dobiegnie końca (<a href="javascript:void(0)" onclick="playDoneSound()" style="color:var(--blue)">odsłuchaj</a>)</span></div>
+          <div>Dźwięk po zakończeniu skanu<span class="set-row-sub">Delikatny sygnał po zakończeniu (<a href="javascript:void(0)" onclick="playDoneSound()" style="color:var(--fg);text-decoration:underline;text-underline-offset:2px;font-weight:550">odsłuchaj</a>)</span></div>
           ${sw("sound",prefs.sound)}
         </div>
 
@@ -1877,16 +2303,16 @@ function renderSettings(forceStatus=false){
         </div>
       </div>
 
-      <div class="set-card">
+      <div class="glass set-card">
         <h3>Silnik skanowania na Twoim komputerze</h3>
-        <div class="sub">Wszystkie testy uruchamiają się automatycznie w środowisku Docker</div>
+        <div class="sub">Testy uruchamiają się automatycznie w bezpiecznym środowisku Docker</div>
         <div id="set-engine-rows">${statusRowsHtml(cachedStatus)}</div>
         <div class="set-actions">
           <button type="button" class="btn sm" id="btn-start-docker" onclick="startDockerNow()">Uruchom i przygotuj silnik</button>
         </div>
       </div>
 
-      <div class="set-card">
+      <div class="glass set-card">
         <h3>Dane i historia skanów</h3>
         <div class="sub">Wszystkie wyniki przechowywane są lokalnie wyłącznie na Twoim komputerze</div>
         <div id="set-db-rows">${dbRowsHtml(cachedStatus)}</div>
@@ -1902,31 +2328,18 @@ function renderSettings(forceStatus=false){
 }
 
 function setPref(key,val){
-  prefs[key]=val;
-  persistPrefs();
+  prefs[key]=val;persistPrefs();
   if(key==="theme")applyAppearance();
   if(key==="mode")scanDraft.mode=val;
   renderSettings(false);
   setMsg("ok","Zapisano ustawienie.");
 }
-
 async function togglePref(key,checked){
   if(key==="notify"&&checked&&"Notification" in window){
     if(Notification.permission==="default"){
       const perm=await Notification.requestPermission();
-      if(perm!=="granted"){
-        prefs.notify=false;
-        persistPrefs();
-        renderSettings(false);
-        setMsg("err","Przeglądarka nie udzieliła zgody na powiadomienia.");
-        return;
-      }
-    }else if(Notification.permission==="denied"){
-      prefs.notify=false;
-      persistPrefs();
-      renderSettings(false);
-      return;
-    }
+      if(perm!=="granted"){prefs.notify=false;persistPrefs();renderSettings(false);setMsg("err","Przeglądarka nie udzieliła zgody na powiadomienia.");return}
+    }else if(Notification.permission==="denied"){prefs.notify=false;persistPrefs();renderSettings(false);return}
   }
   prefs[key]=!!checked;
   if(key==="ajax")scanDraft.ajax=!!checked;
@@ -1934,44 +2347,30 @@ async function togglePref(key,checked){
   if(key==="sound"&&checked)playDoneSound();
   setMsg("ok","Zapisano ustawienie.");
 }
-
 function resetPrefs(){
   if(!confirm("Przywrócić domyślne ustawienia wyglądu i skanowania?"))return;
-  prefs={...DEFAULT_PREFS};
-  scanDraft.mode=prefs.mode;
-  scanDraft.ajax=prefs.ajax;
-  persistPrefs();
-  applyAppearance();
-  renderSettings(false);
+  prefs={...DEFAULT_PREFS};scanDraft.mode=prefs.mode;scanDraft.ajax=prefs.ajax;
+  persistPrefs();applyAppearance();renderSettings(false);
   setMsg("ok","Przywrócono domyślne ustawienia aplikacji.");
 }
-
 async function clearAllHistory(){
   if(!confirm("Czy na pewno chcesz usunąć CAŁĄ historię wykonanych skanów? Tej operacji nie można cofnąć."))return;
   try{
     const res=await api("/api/scans",{method:"DELETE"});
-    current=null;
-    cachedStatus=null;
+    current=null;cachedStatus=null;
     setMsg("ok",`Wyczyszczono historię (usunięto skanów: ${res.deleted_count}).`);
-    renderSettings(true);
-    updateChrome();
+    renderSettings(true);updateChrome();
   }catch(err){setMsg("err",esc(err.message))}
 }
-
 async function startDockerNow(){
-  const btn=$("#btn-start-docker");
-  if(btn)btn.disabled=true;
+  const btn=$("#btn-start-docker");if(btn)btn.disabled=true;
   setMsg("info",'<span class="spin"></span><span>Uruchamiam Docker Desktop i przygotowuję silnik skanujący…</span>');
   try{
     cachedStatus=await api("/api/docker/start",{method:"POST"});
     setMsg("ok","Wszystko gotowe! Silnik skanujący działa poprawnie.");
     renderSettings(false);
-  }catch(err){
-    setMsg("err",esc(err.message));
-    if(btn)btn.disabled=false;
-  }
+  }catch(err){setMsg("err",esc(err.message));if(btn)btn.disabled=false}
 }
-
 async function deleteScan(e,id){
   e.stopPropagation();
   const target=e.currentTarget.closest(".row").querySelector("b").textContent.replace(/\s*\(aktywny\)$/,"");
@@ -1982,15 +2381,12 @@ async function deleteScan(e,id){
       const left=await api("/api/scans");
       current=left.length?await api("/api/scans/"+left[0].id):null;
     }
+    cachedStatus=null;
     setMsg("ok",`Usunięto skan #${id} z historii.`);
     render();
   }catch(err){setMsg("err",esc(err.message))}
 }
-
-async function openScan(id){
-  await load(id);
-  go("dash");
-}
+async function openScan(id){await load(id);go("dash")}
 
 init();
 </script>
