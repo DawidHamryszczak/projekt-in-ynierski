@@ -190,6 +190,128 @@ jobs:
 """
 
 
+def _subprocess_no_window_kwargs() -> dict:
+    """Ukrywa migające okna konsoli CMD dla poleceń uruchamianych w tle na Windowsie."""
+    if sys.platform == "win32":
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    return {}
+
+
+def _windows_registry_docker_dirs() -> list[Path]:
+    """Odczytuje katalog instalacji Docker Desktop z rejestru Windows (również inne dyski)."""
+    if sys.platform != "win32":
+        return []
+    try:
+        import winreg
+    except ImportError:
+        return []
+
+    dirs: list[Path] = []
+    wow64_flags = [0]
+    for flag_name in ("KEY_WOW64_64KEY", "KEY_WOW64_32KEY"):
+        flag = getattr(winreg, flag_name, 0)
+        if flag and flag not in wow64_flags:
+            wow64_flags.append(flag)
+
+    lookups = (
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Docker Inc.\Docker\1.0", "AppPath"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Docker Desktop.exe", ""),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Docker Desktop", "InstallLocation"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Docker Desktop", "DisplayIcon"),
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Docker Desktop", "InstallLocation"),
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Docker Desktop", "DisplayIcon"),
+    )
+    for root, subkey, value_name in lookups:
+        for flag in wow64_flags:
+            try:
+                with winreg.OpenKey(root, subkey, 0, winreg.KEY_READ | flag) as key:
+                    raw, _ = winreg.QueryValueEx(key, value_name)
+            except OSError:
+                continue
+            if not isinstance(raw, str):
+                continue
+            cleaned = raw.strip().strip('"').split(",")[0].strip()
+            if not cleaned:
+                continue
+            path = Path(cleaned)
+            candidate = path.parent if path.suffix.lower() == ".exe" else path
+            if candidate not in dirs:
+                dirs.append(candidate)
+    return dirs
+
+
+def _windows_docker_dirs() -> list[Path]:
+    """Zwraca wszystkie prawdopodobne katalogi instalacji Docker Desktop na Windowsie."""
+    if sys.platform != "win32":
+        return []
+    dirs: list[Path] = list(_windows_registry_docker_dirs())
+    env_candidates = (
+        Path(os.environ["ProgramFiles"]) / "Docker" / "Docker" if os.environ.get("ProgramFiles") else None,
+        Path(os.environ["ProgramW6432"]) / "Docker" / "Docker" if os.environ.get("ProgramW6432") else None,
+        Path(os.environ["ProgramFiles(x86)"]) / "Docker" / "Docker" if os.environ.get("ProgramFiles(x86)") else None,
+        Path(os.environ["LOCALAPPDATA"]) / "Docker" if os.environ.get("LOCALAPPDATA") else None,
+        Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Docker" / "Docker" if os.environ.get("LOCALAPPDATA") else None,
+        Path(r"C:\Program Files\Docker\Docker"),
+        Path.home() / "AppData" / "Local" / "Docker",
+        Path.home() / "AppData" / "Local" / "Programs" / "Docker" / "Docker",
+    )
+    for item in env_candidates:
+        if item is not None and item not in dirs:
+            dirs.append(item)
+    return dirs
+
+
+def _windows_docker_desktop_candidates(docker_path: str | None = None) -> list[str]:
+    """Kandydaci do uruchomienia Docker Desktop na Windowsie (EXE oraz skróty z Menu Start)."""
+    candidates: list[str] = []
+
+    def _add(p: Path | None) -> None:
+        if p is None:
+            return
+        text = str(p)
+        if text not in candidates:
+            candidates.append(text)
+
+    if docker_path:
+        dp = Path(docker_path)
+        # Typowy układ: <install>\resources\bin\docker.exe -> <install>\Docker Desktop.exe
+        for base in (dp.parent.parent.parent, dp.parent.parent, dp.parent):
+            _add(base / "Docker Desktop.exe")
+
+    for directory in _windows_docker_dirs():
+        _add(directory / "Docker Desktop.exe")
+
+    # Skróty w Menu Start jako ostatnia deska ratunku (os.startfile potrafi uruchamiać .lnk)
+    if os.environ.get("ProgramData"):
+        sm = Path(os.environ["ProgramData"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+        _add(sm / "Docker Desktop.lnk")
+        _add(sm / "Docker" / "Docker Desktop.lnk")
+    if os.environ.get("APPDATA"):
+        sm_user = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+        _add(sm_user / "Docker Desktop.lnk")
+        _add(sm_user / "Docker" / "Docker Desktop.lnk")
+
+    return candidates
+
+
+def _is_windows_docker_desktop_running() -> bool:
+    """Sprawdza, czy proces Docker Desktop.exe jest już uruchomiony na Windowsie."""
+    if sys.platform != "win32":
+        return False
+    try:
+        res = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq Docker Desktop.exe", "/NH"],
+            capture_output=True,
+            text=True,
+            timeout=4,
+            check=False,
+            **_subprocess_no_window_kwargs(),
+        )
+        return "docker desktop.exe" in (res.stdout or "").lower()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _docker_candidate_paths() -> list[str]:
     home = Path.home()
     candidates = [
@@ -202,10 +324,10 @@ def _docker_candidate_paths() -> list[str]:
         str(home / ".rd" / "bin" / "docker"),
     ]
     if sys.platform == "win32":
-        candidates.extend([
-            r"C:\Program Files\Docker\Docker\resources\bin\docker.exe",
-            str(home / "AppData" / "Local" / "Docker" / "resources" / "bin" / "docker.exe"),
-        ])
+        for directory in _windows_docker_dirs():
+            exe = str(directory / "resources" / "bin" / "docker.exe")
+            if exe not in candidates:
+                candidates.append(exe)
     return candidates
 
 
@@ -214,7 +336,10 @@ def find_docker() -> str | None:
     found = shutil.which("docker")
     if found:
         return found
-    return next((path for path in _docker_candidate_paths() if os.access(path, os.X_OK)), None)
+    for path in _docker_candidate_paths():
+        if os.path.isfile(path) and (sys.platform == "win32" or os.access(path, os.X_OK)):
+            return path
+    return None
 
 
 def _docker_env(docker_path: str) -> dict[str, str]:
@@ -227,6 +352,9 @@ def _docker_env(docker_path: str) -> dict[str, str]:
         "/opt/homebrew/bin",
         "/usr/local/bin",
     ]
+    if sys.platform == "win32":
+        for directory in _windows_docker_dirs():
+            extra_dirs.append(str(directory / "resources" / "bin"))
     current_path = env.get("PATH", "")
     parts = [p for p in current_path.split(os.pathsep) if p]
     for d in reversed(extra_dirs):
@@ -236,7 +364,47 @@ def _docker_env(docker_path: str) -> dict[str, str]:
     return env
 
 
-def _try_start_docker_desktop() -> bool:
+def _launch_windows_path(target: str) -> bool:
+    """Uruchamia plik EXE lub skrót .lnk na Windowsie w odseparowanym procesie GUI."""
+    startfile = getattr(os, "startfile", None)
+    if callable(startfile):
+        try:
+            startfile(target)
+            return True
+        except OSError:
+            pass
+
+    detached = getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+    new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+    try:
+        if target.lower().endswith(".lnk"):
+            subprocess.Popen(
+                ["cmd", "/c", "start", "", target],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                **_subprocess_no_window_kwargs(),
+            )
+        else:
+            subprocess.Popen(
+                [target],
+                cwd=os.path.dirname(target) or None,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=detached | new_group,
+            )
+        return True
+    except OSError:
+        return False
+
+
+def _try_start_docker_desktop(
+    docker_path: str | None = None,
+    env: dict[str, str] | None = None,
+) -> bool:
     """Próbuje automatycznie uruchomić aplikację Docker Desktop (macOS / Windows)."""
     if sys.platform == "darwin":
         app_candidates = (
@@ -250,24 +418,83 @@ def _try_start_docker_desktop() -> bool:
                 res = subprocess.run(["open", "-a", app], capture_output=True, check=False)
                 if res.returncode == 0:
                     return True
-        return False
+        res = subprocess.run(["open", "-a", "Docker"], capture_output=True, check=False)
+        return res.returncode == 0
+
     if sys.platform == "win32":
-        exe_candidates = (
-            r"C:\Program Files\Docker\Docker\Docker Desktop.exe",
-            str(Path.home() / "AppData" / "Local" / "Docker" / "Docker Desktop.exe"),
-        )
-        for exe in exe_candidates:
-            if os.path.exists(exe):
-                subprocess.Popen([exe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Jeśli Docker Desktop już działa w tle (np. dopiero startuje WSL2 lub silnik jest wstrzymany),
+        # spróbuj go wybudzić przez CLI (Docker Desktop 4.37+) i poczekaj na gotowość.
+        if _is_windows_docker_desktop_running():
+            if docker_path:
+                try:
+                    subprocess.Popen(
+                        [docker_path, "desktop", "start"],
+                        env=env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        close_fds=True,
+                        **_subprocess_no_window_kwargs(),
+                    )
+                except OSError:
+                    pass
+            return True
+
+        for candidate in _windows_docker_desktop_candidates(docker_path):
+            if os.path.exists(candidate) and _launch_windows_path(candidate):
                 return True
+
+        # Fallback dla nowszego Docker Desktop (4.37+): polecenie `docker desktop start`
+        if docker_path:
+            try:
+                subprocess.Popen(
+                    [docker_path, "desktop", "start"],
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    close_fds=True,
+                    **_subprocess_no_window_kwargs(),
+                )
+                return True
+            except OSError:
+                pass
         return False
+
     return False
+
+
+def _probe_docker_info(docker: str, env: dict[str, str], timeout: int = 8) -> subprocess.CompletedProcess[bytes] | None:
+    """Sprawdza `docker info` z limitem czasu, aby nie zawiesić się na starcie WSL2/pipe."""
+    try:
+        return subprocess.run(
+            [docker, "info"],
+            env=env,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+            **_subprocess_no_window_kwargs(),
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+
+
+def start_docker_in_background() -> bool:
+    """Nieblokująco uruchamia Docker Desktop, jeśli jest zainstalowany, ale jeszcze nie działa."""
+    docker = find_docker()
+    if docker is None:
+        return False
+    env = _docker_env(docker)
+    probe = _probe_docker_info(docker, env, timeout=4)
+    if probe is not None and probe.returncode == 0:
+        return True
+    return _try_start_docker_desktop(docker_path=docker, env=env)
 
 
 def ensure_docker_ready(
     *,
     image: str = ZAP_IMAGE,
-    wait_seconds: int = 90,
+    wait_seconds: int = 120,
     on_status: Callable[[str], None] | None = None,
 ) -> tuple[str, dict[str, str]]:
     """Wykrywa Dockera, w razie potrzeby automatycznie go uruchamia i pobiera obraz ZAP."""
@@ -277,24 +504,23 @@ def ensure_docker_ready(
 
     env = _docker_env(docker)
 
-    def _docker_running() -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run([docker, "info"], env=env, capture_output=True, check=False)
-
-    check = _docker_running()
-    if check.returncode != 0:
+    check = _probe_docker_info(docker, env, timeout=8)
+    if check is None or check.returncode != 0:
         if on_status:
-            on_status("Uruchamianie Docker Desktop… proszę czekać (do 90 s).")
-        started = _try_start_docker_desktop()
+            on_status(f"Uruchamianie Docker Desktop… proszę czekać (do {wait_seconds} s).")
+        started = _try_start_docker_desktop(docker_path=docker, env=env)
         if started:
             deadline = time.monotonic() + wait_seconds
             while time.monotonic() < deadline:
                 time.sleep(2.0)
-                check = _docker_running()
-                if check.returncode == 0:
+                check = _probe_docker_info(docker, env, timeout=8)
+                if check is not None and check.returncode == 0:
                     break
 
-    if check.returncode != 0:
-        detail = (check.stderr or check.stdout or b"").decode("utf-8", errors="ignore").strip()
+    if check is None or check.returncode != 0:
+        detail = ""
+        if check is not None:
+            detail = (check.stderr or check.stdout or b"").decode("utf-8", errors="ignore").strip()
         hint = f" ({detail.splitlines()[-1]})" if detail else ""
         raise ScanError(
             "Docker jest zainstalowany, ale silnik nie odpowiada mimo próby automatycznego uruchomienia. "
@@ -302,7 +528,13 @@ def ensure_docker_ready(
         )
 
     # Automatyczna konfiguracja obrazu OWASP ZAP, jeśli jeszcze nie został pobrany
-    inspect = subprocess.run([docker, "image", "inspect", image], env=env, capture_output=True, check=False)
+    inspect = subprocess.run(
+        [docker, "image", "inspect", image],
+        env=env,
+        capture_output=True,
+        check=False,
+        **_subprocess_no_window_kwargs(),
+    )
     if inspect.returncode != 0:
         if on_status:
             on_status(f"Pobieranie obrazu skanera OWASP ZAP ({image})… może to chwilę potrwać przy pierwszym uruchomieniu.")

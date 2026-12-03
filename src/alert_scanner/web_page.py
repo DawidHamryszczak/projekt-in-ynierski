@@ -227,10 +227,6 @@ html[data-theme="dark"] .dynamic-island{
 .di-sep{opacity:.35;flex:none}
 .di-sub{font-size:11.5px;color:rgba(226,232,240,.74);white-space:nowrap;flex:none}
 
-.tb-clock{
-  font-size:12px;font-weight:650;color:var(--muted-strong);
-  font-variant-numeric:tabular-nums;
-}
 .tb-theme-btn{
   width:32px;height:32px;border-radius:50%;
   display:grid;place-items:center;cursor:pointer;
@@ -385,19 +381,47 @@ html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del):hover
   padding:13px 22px;border-radius:15px;width:100%;max-width:100%;overflow-wrap:break-word;
 }
 
-/* Szklany baner komunikatów */
+/* Szklany dymek powiadomień (Liquid Glass Toast) */
 .msg{
-  margin:0 30px 14px;padding:12px 16px;border-radius:15px;
-  font-size:13px;display:none;align-items:center;gap:10px;
-  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  position:fixed;right:24px;bottom:24px;z-index:9999;
+  max-width:min(420px,calc(100vw - 32px));
+  padding:13px 15px 13px 14px;border-radius:18px;
+  font-size:13px;line-height:1.45;font-weight:500;
+  display:flex;align-items:center;gap:11px;
+  background:rgba(255,255,255,.82);color:var(--fg);
+  border:1px solid rgba(255,255,255,.88);
+  backdrop-filter:blur(28px) saturate(195%);
+  -webkit-backdrop-filter:blur(28px) saturate(195%);
+  box-shadow:0 18px 44px rgba(15,23,42,.18),0 4px 12px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.95);
+  opacity:0;transform:translateY(16px) scale(.96);
+  pointer-events:none;visibility:hidden;
+  transition:opacity .26s ease,transform .3s cubic-bezier(.22,1,.36,1),visibility .26s;
 }
-.msg.show{display:flex}
-.msg.info{background:var(--glass-card-solid);color:var(--fg);border:1px solid var(--glass-border)}
-.msg.err{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line)}
-.msg.ok{background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-line)}
+html[data-theme="dark"] .msg{
+  background:rgba(24,33,54,.84);color:#f1f5f9;
+  border-color:rgba(255,255,255,.20);
+  box-shadow:0 22px 52px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.msg.show{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;visibility:visible}
+.msg.ok{border-color:var(--green-line)}
+.msg.err{border-color:var(--red-line)}
+.msg.info{border-color:var(--glass-border)}
+.msg-ico{
+  width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;flex:none;font-size:13px;font-weight:800;
+}
+.msg.ok .msg-ico{background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-line)}
+.msg.err .msg-ico{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line)}
+.msg-body{flex:1;min-width:0;overflow-wrap:break-word}
+.msg.info .msg-body{display:flex;align-items:center;gap:10px}
+.msg-close{
+  background:transparent;border:0;color:var(--muted);cursor:pointer;
+  width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;
+  font-size:16px;line-height:1;padding:0;transition:background .14s,color .14s;
+}
+.msg-close:hover{background:var(--glass-subtle);color:var(--fg)}
 .spin{
-  display:inline-block;width:14px;height:14px;
+  display:inline-block;width:16px;height:16px;
   border:2px solid var(--blue-line);border-top-color:var(--blue);
   border-radius:50%;animation:spin 1s linear infinite;flex:none;
 }
@@ -937,6 +961,16 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   padding:7px 12px;border:1px solid var(--glass-border);border-radius:11px;
   background:var(--glass-card-solid);font:inherit;font-size:13px;color:var(--fg);max-width:100%;
 }
+.set-row.col{flex-direction:column;align-items:stretch;gap:9px}
+.set-row-top{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%}
+.api-input-row{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.set-input{
+  flex:1;min-width:170px;padding:8px 12px;
+  border:1px solid var(--glass-border);border-radius:11px;
+  background:var(--glass-card-solid);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px;color:var(--fg);outline:none;
+}
+.set-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 .set-actions{margin-top:auto;padding-top:14px;display:flex;gap:10px;flex-wrap:wrap}
 
 /* Segmented control (iOS glass pill) */
@@ -991,12 +1025,12 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   .brand-full,.nav-spacer,.nav-hint{display:none}
   nav{flex-direction:row;overflow-x:auto}
   header,section#view{padding-left:16px;padding-right:16px}
-  .msg{margin-left:16px;margin-right:16px}
+  .msg{left:16px;right:16px;bottom:16px;max-width:none}
   .pillars-grid,.agents-grid{grid-template-columns:1fr}
   .hero-glass{grid-template-columns:1fr;text-align:center}
   .score-ring{margin:0 auto}
   .hero-chips,.hero-cta{justify-content:center}
-  .tb-agent-pill,.tb-clock,.di-sep,.di-sub{display:none}
+  .tb-agent-pill,.di-sep,.di-sub{display:none}
   .row{flex-wrap:wrap}
 }
 
@@ -1021,13 +1055,9 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
       </span>
     </div>
 
-    <button type="button" class="dynamic-island" id="dynamic-island" onclick="onIslandClick()" title="Kliknij, aby przejść między Pulpitem a zakładką Zacznij naprawę">
-      <span class="di-dot blue"></span>
-      <span class="di-main">Inicjalizacja systemu…</span>
-    </button>
+    <button type="button" class="dynamic-island" id="dynamic-island" style="display:none" onclick="onIslandClick()" title="Kliknij, aby przejść między Pulpitem a zakładką Zacznij naprawę"></button>
 
     <div class="tb-right">
-      <span class="tb-clock" id="tb-clock"></span>
       <button type="button" class="tb-theme-btn" id="tb-theme-btn" onclick="quickToggleTheme()" title="Przełącz tryb jasny / ciemny"></button>
     </div>
   </div>
@@ -1087,11 +1117,11 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
         <div class="head-actions" id="head-actions"></div>
       </header>
 
-      <div class="msg" id="msg"></div>
       <section id="view"></section>
     </main>
   </div>
 </div>
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
 
 <script>
 const APP_SHORT="AgentGuard";
@@ -1101,7 +1131,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 let current=null, view="dash", detailIdx=0;
 let threatFilter="all", threatStatusFilter="all", threatPillar="", threatGroup="priority", threatQuery="";
-let polling=null, liveJob=null, cachedStatus=null, statusLoading=false;
+let polling=null, liveJob=null, cachedStatus=null, statusLoading=false, statusRetryTimer=null;
 let scanDraft={url:"",mode:"baseline",ajax:false,consent:false};
 
 /* 4 Filary ochrony strony na Pulpicie (mapowanie kategorii) */
@@ -1139,8 +1169,8 @@ function fixedCountFor(scan){
 /* Preferencje aplikacji */
 const DEFAULT_PREFS={
   theme:"light",
-  autoFix:false,
-  showTech:false,
+  animApiProvider:"gemini",
+  animApiKey:"",
   mode:"baseline",
   ajax:false,
   spiderMin:0,
@@ -1184,12 +1214,6 @@ function quickToggleTheme(){
   if(view==="settings")renderSettings(false);
   updateIsland();
 }
-function updateClock(){
-  const c=$("#tb-clock");
-  if(c)c.textContent=new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
-}
-updateClock();
-setInterval(updateClock,15000);
 if(sysDarkQuery){
   const onSysChange=()=>{if(prefs.theme==="system")applyAppearance()};
   if(sysDarkQuery.addEventListener)sysDarkQuery.addEventListener("change",onSysChange);
@@ -1406,8 +1430,29 @@ function confidenceLabelHuman(pct){
   return "wstępna — warto potwierdzić";
 }
 
-function setMsg(kind,html){const m=$("#msg");m.className="msg show "+kind;m.innerHTML=html}
-function clearMsg(){$("#msg").className="msg"}
+let msgTimer=null, msgKind="";
+function scheduleMsgHide(ms){
+  clearTimeout(msgTimer);msgTimer=null;
+  if(ms>0)msgTimer=setTimeout(()=>clearMsg(),ms);
+}
+function setMsg(kind,html){
+  const m=$("#msg");
+  if(!m)return;
+  clearTimeout(msgTimer);msgTimer=null;
+  msgKind=kind;
+  const ico=kind==="ok"?'<span class="msg-ico">✓</span>':(kind==="err"?'<span class="msg-ico">!</span>':"");
+  const closeBtn=kind==="info"?"":'<button type="button" class="msg-close" onclick="clearMsg()" aria-label="Zamknij powiadomienie">×</button>';
+  m.innerHTML=`${ico}<div class="msg-body">${html}</div>${closeBtn}`;
+  m.className="msg show "+kind;
+  m.onmouseenter=()=>{if(msgKind!=="info"){clearTimeout(msgTimer);msgTimer=null}};
+  m.onmouseleave=()=>{if(msgKind==="ok")scheduleMsgHide(2200);else if(msgKind==="err")scheduleMsgHide(3500)};
+  if(kind==="ok")scheduleMsgHide(3600);
+  else if(kind==="err")scheduleMsgHide(6000);
+}
+function clearMsg(){
+  clearTimeout(msgTimer);msgTimer=null;msgKind="";
+  const m=$("#msg");if(m)m.className="msg";
+}
 async function api(path,opt){const r=await fetch(path,opt);const d=await r.json();if(!r.ok)throw new Error(d.error||"Wystąpił nieoczekiwany błąd.");return d}
 
 document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>go(a.dataset.view));
@@ -1491,6 +1536,7 @@ function updateIsland(){
   if(liveJob&&liveJob.state==="running"){
     if(pulse)pulse.className="pulse-dot busy";
     if(agentTxt)agentTxt.textContent="Trwa sprawdzanie…";
+    island.style.display="";
     island.innerHTML=`
       <span class="di-dot blue"></span>
       <span class="di-main">Sprawdzam ${esc(cleanHost(liveJob.target))}</span>
@@ -1506,6 +1552,7 @@ function updateIsland(){
     const f=current.real[detailIdx];
     const done=isFixed(current.id,f);
     const tone=done?"ok":(f.tier==="high"?"bad":(f.tier==="medium"?"warn":"warn"));
+    island.style.display="";
     island.innerHTML=`
       <span class="di-dot ${tone}"></span>
       <span class="di-main">${esc(categoryPlainType(f.category))}</span>
@@ -1515,6 +1562,7 @@ function updateIsland(){
     return;
   }
   if(view==="scan"){
+    island.style.display="";
     island.innerHTML=`
       <span class="di-dot blue"></span>
       <span class="di-main">Nowe sprawdzenie strony</span>
@@ -1523,6 +1571,7 @@ function updateIsland(){
   }
   if(view==="history"){
     const cnt=cachedStatus?cachedStatus.scans_count:(current&&current.history?current.history.length:0);
+    island.style.display="";
     island.innerHTML=`
       <span class="di-dot ok"></span>
       <span class="di-main">Archiwum badań</span>
@@ -1531,6 +1580,7 @@ function updateIsland(){
   }
   if(view==="settings"){
     const dark=document.documentElement.getAttribute("data-theme")==="dark";
+    island.style.display="";
     island.innerHTML=`
       <span class="di-dot blue"></span>
       <span class="di-main">Ustawienia wyglądu</span>
@@ -1541,6 +1591,7 @@ function updateIsland(){
     const h=computeHealth(current);
     const rem=Math.max(0,current.real.length-fixedCountFor(current));
     const tone=h.score>=80?"ok":(h.score>=45?"warn":"bad");
+    island.style.display="";
     island.innerHTML=`
       <span class="di-dot ${tone}"></span>
       <span class="di-main">${esc(cleanHost(current.target))}</span>
@@ -1549,10 +1600,8 @@ function updateIsland(){
       <span class="di-sub">${rem>0?pluralZadania(rem):"Wszystko gotowe"}</span>`;
     return;
   }
-  island.innerHTML=`
-    <span class="di-dot ok"></span>
-    <span class="di-main">System gotowy</span>
-    <span class="di-tag ok">Dodaj stronę</span>`;
+  island.style.display="none";
+  island.innerHTML="";
 }
 
 function updateChrome(){
@@ -1605,9 +1654,10 @@ function updateChrome(){
   }else{
     sub.style.display="block";
     sub.textContent=current?`${cleanHost(current.target)} · ostatnie badanie: ${fmtRelative(current.created_at)}`:"Dodaj pierwszą stronę, aby ocenić jej kondycję";
-    actions.innerHTML=`
-      <button type="button" class="btn ghost" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>
-      <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current?current.target:'')">${ICONS.refresh} Skanuj ponownie</button>`;
+    actions.innerHTML=current
+      ? `<button type="button" class="btn ghost" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>
+         <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current.target)">${ICONS.refresh} Skanuj ponownie</button>`
+      : `<button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>`;
   }
 }
 
@@ -2037,8 +2087,10 @@ function renderDetail(v,i){
   const confPct=f.confidence_pct||75;
   const steps=categoryPlainSteps(f.category,f.solution);
   const subLine=`${categoryPlainType(f.category)} · ${channel}`;
-  const openFix=!!prefs.autoFix;
   const done=isFixed(current.id,f);
+  const animReadyMsg=prefs.animApiKey
+    ?"Klucz API jest zapisany — w przyszłej wersji w tym miejscu wygeneruje się krótka animacja pokazująca działanie tego zagrożenia."
+    :"Tutaj w przyszłości pojawi się krótka animacja pokazująca krok po kroku, jak działa to zagrożenie. Swój klucz API możesz dodać w zakładce Ustawienia.";
 
   v.innerHTML=`
     <div class="crumb">
@@ -2067,7 +2119,7 @@ function renderDetail(v,i){
           <button type="button" class="anim-play" onclick="onAnimPlaceholderClick()" aria-label="Odtwórz animację zagrożenia">
             ${ICONS.play}
           </button>
-          <div class="anim-note" id="anim-note">Tutaj w przyszłości pojawi się krótka, obrazowa animacja pokazująca krok po kroku, jak działa to zagrożenie.</div>
+          <div class="anim-note" id="anim-note">${esc(animReadyMsg)}</div>
         </div>
         <div class="anim-time">0:12</div>
       </div>
@@ -2102,10 +2154,10 @@ function renderDetail(v,i){
             <div class="fix-title">Jak to naprawić</div>
           </div>
         </div>
-        <button type="button" class="btn" id="toggle-fix-btn" onclick="toggleFixBody()">${openFix?"Ukryj instrukcję ↑":"Pokaż instrukcję →"}</button>
+        <button type="button" class="btn" id="toggle-fix-btn" onclick="toggleFixBody()">Pokaż instrukcję →</button>
       </div>
 
-      <div class="fix-body ${openFix?"open":""}" id="fix-body">
+      <div class="fix-body" id="fix-body">
         <div class="fix-grid">
           <div class="fix-box">
             <h5>W prostych słowach — na czym polega problem?</h5>
@@ -2122,7 +2174,7 @@ function renderDetail(v,i){
           <button type="button" class="btn ghost sm" onclick="copyDevMessage(${i})">${ICONS.copy} Kopiuj wiadomość dla informatyka</button>
         </div>
 
-        <details class="tech-details" ${prefs.showTech?"open":""}>
+        <details class="tech-details">
           <summary>Szczegóły techniczne (dla programisty / administratora)</summary>
           <div class="tech-meta">
             <span class="tech-chip">Alert: ${esc(f.name)}</span>
@@ -2213,10 +2265,14 @@ function dbRowsHtml(st){
 async function fetchStatusAsync(force=false){
   if(statusLoading||(cachedStatus&&!force))return;
   statusLoading=true;
+  clearTimeout(statusRetryTimer);statusRetryTimer=null;
   try{
     cachedStatus=await api("/api/status");
     const eng=$("#set-engine-rows");if(eng)eng.innerHTML=statusRowsHtml(cachedStatus);
     const dbBox=$("#set-db-rows");if(dbBox)dbBox.innerHTML=dbRowsHtml(cachedStatus);
+    if(view==="settings"&&cachedStatus&&cachedStatus.docker_found&&!cachedStatus.docker_running){
+      statusRetryTimer=setTimeout(()=>fetchStatusAsync(true),5000);
+    }
   }catch(_){}
   finally{statusLoading=false}
 }
@@ -2234,8 +2290,8 @@ function renderSettings(forceStatus=false){
   v.innerHTML=`
     <div class="settings-grid" style="margin-top:6px">
       <div class="glass set-card">
-        <h3>Wygląd i wygoda</h3>
-        <div class="sub">Motyw Liquid Glass oraz sposób prezentacji instrukcji</div>
+        <h3>Wygląd i animacje</h3>
+        <div class="sub">Motyw Liquid Glass oraz klucz API do generowania animacji zagrożeń</div>
 
         <div class="set-row">
           <div>Motyw kolorystyczny<span class="set-row-sub">Jasne szkło w dzień, ciemne szkło wieczorem</span></div>
@@ -2243,13 +2299,26 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Rozwijaj instrukcję naprawy automatycznie<span class="set-row-sub">Od razu pokazuje kroki naprawy po otwarciu zadania</span></div>
-          ${sw("autoFix",prefs.autoFix)}
+          <div>Dostawca API animacji<span class="set-row-sub">Usługa, która w przyszłości wygeneruje wizualizacje zagrożeń</span></div>
+          <select class="set-select" onchange="setPref('animApiProvider',this.value)">
+            <option value="gemini" ${prefs.animApiProvider==="gemini"?"selected":""}>Google Gemini / Veo</option>
+            <option value="openai" ${prefs.animApiProvider==="openai"?"selected":""}>OpenAI</option>
+            <option value="runway" ${prefs.animApiProvider==="runway"?"selected":""}>Runway</option>
+            <option value="custom" ${prefs.animApiProvider==="custom"?"selected":""}>Inne / własne API</option>
+          </select>
         </div>
 
-        <div class="set-row">
-          <div>Szczegóły techniczne otwarte domyślnie<span class="set-row-sub">Przydatne dla programistów — pokazuje CWE, OWASP i dowód</span></div>
-          ${sw("showTech",prefs.showTech)}
+        <div class="set-row col">
+          <div class="set-row-top">
+            <div>Klucz API użytkownika<span class="set-row-sub">Zapisywany wyłącznie lokalnie w tej przeglądarce — używany do generowania animacji w przyszłości</span></div>
+            <span class="badge ${prefs.animApiKey?"ok":"low"}">${prefs.animApiKey?"Zapisany":"Nie podano"}</span>
+          </div>
+          <div class="api-input-row">
+            <input type="password" class="set-input" id="anim-api-key" value="${esc(prefs.animApiKey||"")}" placeholder="Wklej swój klucz API (np. AIza… lub sk-…)" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn ghost sm" id="anim-api-toggle" onclick="toggleApiKeyVis()">Pokaż</button>
+            <button type="button" class="btn sm" onclick="saveAnimApiKey()">Zapisz klucz</button>
+            ${prefs.animApiKey?`<button type="button" class="btn del" onclick="clearAnimApiKey()">Usuń</button>`:""}
+          </div>
         </div>
       </div>
 
@@ -2333,6 +2402,28 @@ function setPref(key,val){
   if(key==="mode")scanDraft.mode=val;
   renderSettings(false);
   setMsg("ok","Zapisano ustawienie.");
+}
+function toggleApiKeyVis(){
+  const inp=$("#anim-api-key"), btn=$("#anim-api-toggle");
+  if(!inp||!btn)return;
+  const show=inp.type==="password";
+  inp.type=show?"text":"password";
+  btn.textContent=show?"Ukryj":"Pokaż";
+}
+function saveAnimApiKey(){
+  const inp=$("#anim-api-key");
+  if(!inp)return;
+  const val=inp.value.trim();
+  prefs.animApiKey=val;
+  persistPrefs();
+  renderSettings(false);
+  setMsg("ok",val?"Zapisano klucz API lokalnie w przeglądarce.":"Wyczyszczono pole klucza API.");
+}
+function clearAnimApiKey(){
+  prefs.animApiKey="";
+  persistPrefs();
+  renderSettings(false);
+  setMsg("ok","Usunięto zapisany klucz API.");
 }
 async function togglePref(key,checked){
   if(key==="notify"&&checked&&"Notification" in window){

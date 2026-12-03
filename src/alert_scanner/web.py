@@ -25,9 +25,11 @@ from alert_scanner.scanner import (
     ScanError,
     ScanMode,
     _docker_env,
+    _subprocess_no_window_kwargs,
     ensure_docker_ready,
     find_docker,
     run_zap_scan,
+    start_docker_in_background,
 )
 from alert_scanner.storage import Storage
 from alert_scanner.web_page import PAGE
@@ -207,17 +209,31 @@ def _engine_status(db_path: str) -> dict:
             "findings_count": findings_count,
         }
     env = _docker_env(docker)
+    no_win = _subprocess_no_window_kwargs()
     try:
-        running = subprocess.run([docker, "info"], env=env, capture_output=True, timeout=4, check=False).returncode == 0
-    except subprocess.TimeoutExpired:
+        running = (
+            subprocess.run(
+                [docker, "info"], env=env, capture_output=True, timeout=4, check=False, **no_win
+            ).returncode
+            == 0
+        )
+    except (subprocess.TimeoutExpired, OSError):
         running = False
     image_ready = False
     if running:
         try:
-            image_ready = subprocess.run(
-                [docker, "image", "inspect", ZAP_IMAGE], env=env, capture_output=True, timeout=4, check=False
-            ).returncode == 0
-        except subprocess.TimeoutExpired:
+            image_ready = (
+                subprocess.run(
+                    [docker, "image", "inspect", ZAP_IMAGE],
+                    env=env,
+                    capture_output=True,
+                    timeout=4,
+                    check=False,
+                    **no_win,
+                ).returncode
+                == 0
+            )
+        except (subprocess.TimeoutExpired, OSError):
             image_ready = False
     return {
         "docker_found": True,
@@ -338,7 +354,7 @@ def make_handler(db_path: str, job: ScanJob):
             path = urlsplit(self.path).path
             if path == "/api/docker/start":
                 try:
-                    ensure_docker_ready(wait_seconds=60)
+                    ensure_docker_ready(wait_seconds=120)
                     return self._json(_engine_status(db_path), 200)
                 except ScanError as error:
                     return self._json({"error": str(error)}, 500)
@@ -398,7 +414,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--db", default="scans.db")
     parser.add_argument("--reports-dir", default="reports")
+    parser.add_argument(
+        "--no-autostart-docker",
+        action="store_true",
+        help="nie próbuj automatycznie uruchamiać Docker Desktop przy starcie panelu",
+    )
     args = parser.parse_args(argv)
+    if not args.no_autostart_docker:
+        threading.Thread(target=start_docker_in_background, daemon=True).start()
     job = ScanJob(args.db, Path(args.reports_dir))
     server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job))
     print(f"{APP_SHORT_NAME} — {APP_FULL_NAME}")
