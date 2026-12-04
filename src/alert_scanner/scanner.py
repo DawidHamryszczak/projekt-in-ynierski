@@ -25,7 +25,9 @@ import time
 import uuid
 from enum import StrEnum
 from pathlib import Path
+import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from alert_scanner import catalog
 
 # Defined before the functions because they are used as default argument values.
@@ -84,6 +86,13 @@ _OPENAPI_CANDIDATES: tuple[str, ...] = (
 _STATIC_EXCLUDE_REGEX = (
     r".*\.(?:png|jpe?g|gif|ico|webp|avif|woff2?|ttf|eot|mp4|mp3|webm|ogg|pdf)(?:\?.*)?$"
 )
+_LOCAL_TEST_CONTAINERS: dict[int, str] = {
+    3000: "alert-scanner-juice-shop",
+    4280: "alert-scanner-dvwa",
+    8080: "alert-scanner-webgoat",
+    8081: "alert-scanner-bwapp",
+}
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "host.docker.internal", "::1"}
 
 
 class ScanMode(StrEnum):
@@ -113,10 +122,16 @@ def run_zap_scan(
     if cancel_event and cancel_event.is_set():
         raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
 
+    _cleanup_stale_zap_containers(docker, env)
+    _reset_local_test_container(target, docker, env, on_status=on_status, cancel_event=cancel_event)
+
+    if cancel_event and cancel_event.is_set():
+        raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+
     if on_status:
         on_status("Uruchamianie środowiska skanowania…")
 
-    container_name = f"inzynier-zap-{uuid.uuid4().hex[:10]}" if cancel_event is not None else None
+    container_name = f"inzynier-zap-{uuid.uuid4().hex[:10]}"
 
     # A temp dir gives an ASCII-only path. Docker on Windows has trouble mounting
     # folders with non-ASCII names, and the project folder has one.
@@ -150,9 +165,12 @@ def run_zap_scan(
             container_name=container_name,
         )
         command[0] = docker
-        returncode = _run_cancellable_docker(
-            command, docker, env, container_name, cancel_event, on_status=on_status,
-        )
+        try:
+            returncode = _run_cancellable_docker(
+                command, docker, env, container_name, cancel_event, on_status=on_status,
+            )
+        finally:
+            _stop_container(docker, env, container_name)
         if cancel_event and cancel_event.is_set():
             raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
         if returncode == _DOCKER_ERROR_EXIT_CODE:
@@ -186,6 +204,114 @@ def _stop_container(docker: str, env: dict[str, str], container_name: str | None
             check=False,
             **_subprocess_no_window_kwargs(),
         )
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+
+
+def _cleanup_stale_zap_containers(docker: str, env: dict[str, str]) -> None:
+    """Usuwa pozostałe kontenery `inzynier-zap-*` z poprzednich/zerwanych skanów."""
+    try:
+        listing = subprocess.run(
+            [docker, "ps", "-aq", "--filter", "name=inzynier-zap-"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+            **_subprocess_no_window_kwargs(),
+        )
+        ids = [cid.strip() for cid in (listing.stdout or "").splitlines() if cid.strip()]
+        if ids:
+            subprocess.run(
+                [docker, "rm", "-f", *ids],
+                env=env,
+                capture_output=True,
+                timeout=15,
+                check=False,
+                **_subprocess_no_window_kwargs(),
+            )
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+
+
+def _local_test_container_for(target: str) -> tuple[str, str] | None:
+    """Jeśli cel wskazuje na lokalny kontener testowy (Juice Shop/DVWA/WebGoat/bWAPP), zwraca (kontener, probe_url)."""
+    parts = urlsplit(target)
+    host = (parts.hostname or "").lower()
+    if host not in _LOCAL_HOSTS or parts.port not in _LOCAL_TEST_CONTAINERS:
+        return None
+    container = _LOCAL_TEST_CONTAINERS[parts.port]
+    scheme = parts.scheme or "http"
+    probe_url = f"{scheme}://127.0.0.1:{parts.port}{parts.path or '/'}"
+    return container, probe_url
+
+
+def _wait_http_ready(
+    probe_url: str,
+    *,
+    timeout_sec: float = 45.0,
+    cancel_event: threading.Event | None = None,
+) -> bool:
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        if cancel_event and cancel_event.is_set():
+            raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+        try:
+            req = urllib.request.Request(probe_url, headers={"User-Agent": "INZYNIER-HealthCheck"})
+            with urllib.request.urlopen(req, timeout=2.0) as resp:
+                if resp.status < 500:
+                    return True
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500:
+                return True
+        except Exception:
+            pass
+        if cancel_event:
+            if cancel_event.wait(1.0):
+                raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+        else:
+            time.sleep(1.0)
+    return False
+
+
+def _reset_local_test_container(
+    target: str,
+    docker: str,
+    env: dict[str, str],
+    *,
+    on_status: Callable[[str], None] | None = None,
+    cancel_event: threading.Event | None = None,
+) -> None:
+    """Automatycznie restartuje lokalną maszynę testową przed kolejnym skanem i czeka na gotowość HTTP."""
+    match = _local_test_container_for(target)
+    if not match:
+        return
+    container, probe_url = match
+    try:
+        check = subprocess.run(
+            [docker, "inspect", "-f", "{{.State.Status}}", container],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+            **_subprocess_no_window_kwargs(),
+        )
+        if check.returncode != 0:
+            return
+        if on_status:
+            on_status("Resetowanie środowiska testowego przed skanem…")
+        subprocess.run(
+            [docker, "restart", "-t", "3", container],
+            env=env,
+            capture_output=True,
+            timeout=30,
+            check=False,
+            **_subprocess_no_window_kwargs(),
+        )
+        _wait_http_ready(probe_url, timeout_sec=45.0, cancel_event=cancel_event)
+    except ScanCancelled:
+        raise
     except (subprocess.TimeoutExpired, OSError):
         pass
 

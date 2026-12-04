@@ -126,6 +126,20 @@ def test_scan_modes_run_the_right_zap_commands():
     assert "inScopeOnly: true" in full_plan
 
 
+def test_local_test_container_detection():
+    from alert_scanner.scanner import _local_test_container_for
+
+    assert _local_test_container_for("http://host.docker.internal:3000") == (
+        "alert-scanner-juice-shop",
+        "http://127.0.0.1:3000/",
+    )
+    assert _local_test_container_for("http://localhost:4280/login.php") == (
+        "alert-scanner-dvwa",
+        "http://127.0.0.1:4280/login.php",
+    )
+    assert _local_test_container_for("https://example.com") is None
+
+
 def test_real_full_scan_report_end_to_end(tmp_path, capsys):
     database = tmp_path / "scans.db"
     html_report = tmp_path / "report.html"
