@@ -12,26 +12,103 @@ from alert_scanner.domain import Finding
 from alert_scanner.risk_rules import Assessment, Classifier, classify_with_reason
 
 
-def write_html_report(path: str | Path, target: str, assessment: Assessment, *,
-                      source: str = "", scope_note: str = "", classifier: Classifier | None = None) -> Path:
+_MODE_LABELS = {
+    "baseline": "Szybki przegląd",
+    "focused": "Dokładny przegląd",
+    "full": "Pełny przegląd",
+}
+
+
+def format_duration_pl(duration_sec: int | None) -> str | None:
+    if duration_sec is None or duration_sec < 0:
+        return None
+    sec = int(duration_sec)
+    hours, rem = divmod(sec, 3600)
+    minutes, seconds = divmod(rem, 60)
+    if hours:
+        return f"{hours} godz. {minutes} min {seconds} s"
+    if minutes:
+        return f"{minutes} min {seconds} s"
+    return f"{seconds} s"
+
+
+def format_options_pl(options: dict | None, *, mode: str | None = None) -> list[str]:
+    parts: list[str] = []
+    if mode and mode in _MODE_LABELS:
+        parts.append(f"Tryb: {_MODE_LABELS[mode]}")
+    if isinstance(options, dict):
+        if "ajax" in options:
+            parts.append(f"Dynamiczne zakładki (AJAX): {'Tak' if options.get('ajax') else 'Nie'}")
+        spider_min = options.get("spider_minutes")
+        if spider_min:
+            parts.append(f"Limit szukania podstron: {spider_min} min")
+        elif "spider_minutes" in options:
+            parts.append("Limit szukania podstron: domyślny")
+        scan_min = options.get("max_scan_minutes")
+        if scan_min:
+            parts.append(f"Limit czasu skanu: {scan_min} min")
+        elif "max_scan_minutes" in options and mode in ("focused", "full"):
+            parts.append("Limit czasu skanu: domyślny")
+    return parts
+
+
+def write_html_report(
+    path: str | Path,
+    target: str,
+    assessment: Assessment,
+    *,
+    source: str = "",
+    scope_note: str = "",
+    classifier: Classifier | None = None,
+    mode: str | None = None,
+    duration_sec: int | None = None,
+    options: dict | None = None,
+) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    html = render_html(target, assessment, source=source, scope_note=scope_note, classifier=classifier)
+    html = render_html(
+        target,
+        assessment,
+        source=source,
+        scope_note=scope_note,
+        classifier=classifier,
+        mode=mode,
+        duration_sec=duration_sec,
+        options=options,
+    )
     path.write_text(html, encoding="utf-8")
     return path
 
 
-def render_html(target: str, assessment: Assessment, *, source: str = "",
-                generated_at: datetime | None = None, scope_note: str = "",
-                classifier: Classifier | None = None) -> str:
+def render_html(
+    target: str,
+    assessment: Assessment,
+    *,
+    source: str = "",
+    generated_at: datetime | None = None,
+    scope_note: str = "",
+    classifier: Classifier | None = None,
+    mode: str | None = None,
+    duration_sec: int | None = None,
+    options: dict | None = None,
+) -> str:
     generated_at = generated_at or datetime.now()
     meta = [f"Cel: {escape(target)}", f"Wygenerowano: {generated_at:%Y-%m-%d %H:%M}"]
     if source:
         meta.insert(1, f"Źródło: {escape(source)}")
+    dur_text = format_duration_pl(duration_sec)
+    if dur_text:
+        meta.append(f"Czas trwania skanu: {escape(dur_text)}")
+    opt_parts = format_options_pl(options, mode=mode)
+    options_html = (
+        f'<p class="note"><strong>Parametry skanu:</strong> {escape(" · ".join(opt_parts))}</p>'
+        if opt_parts else ""
+    )
     return _PAGE_TEMPLATE.format(
         css=_CSS,
         title=escape(target),
         meta=" &middot; ".join(meta),
+        options=options_html,
         summary=_summary(assessment),
         scope=f'<p class="note">{escape(scope_note)}</p>' if scope_note else "",
         findings=_findings_table(assessment.real),
@@ -111,6 +188,7 @@ _PAGE_TEMPLATE = """<!doctype html>
 <p class="note" style="margin:0 0 6px;font-weight:600">INŻYNIER — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</p>
 <h1>Raport ze skanu</h1>
 <p class="note">{meta}</p>
+{options}
 <p class="summary">{summary}</p>
 {scope}
 <h2>Do naprawienia</h2>

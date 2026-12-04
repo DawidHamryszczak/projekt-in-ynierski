@@ -46,6 +46,40 @@ class ImportedScan:
     findings: list[Finding]
     mode: str | None = None
     created_at: str | None = None
+    duration_sec: int | None = None
+    options: dict | None = None
+
+
+def _format_duration_ascii(duration_sec: int | None) -> str | None:
+    if duration_sec is None or duration_sec < 0:
+        return None
+    sec = int(duration_sec)
+    hours, rem = divmod(sec, 3600)
+    minutes, seconds = divmod(rem, 60)
+    if hours:
+        return f"{hours} godz. {minutes} min {seconds} s"
+    if minutes:
+        return f"{minutes} min {seconds} s"
+    return f"{seconds} s"
+
+
+def _format_options_ascii(options: dict | None, *, mode: str | None = None) -> str:
+    if not isinstance(options, dict):
+        return ""
+    parts: list[str] = []
+    if "ajax" in options:
+        parts.append(f"AJAX: {'Tak' if options.get('ajax') else 'Nie'}")
+    spider_min = options.get("spider_minutes")
+    if spider_min:
+        parts.append(f"Limit podstron: {spider_min} min")
+    elif "spider_minutes" in options:
+        parts.append("Limit podstron: domyslny")
+    scan_min = options.get("max_scan_minutes")
+    if scan_min:
+        parts.append(f"Limit skanu: {scan_min} min")
+    elif "max_scan_minutes" in options and mode in ("focused", "full"):
+        parts.append("Limit skanu: domyslny")
+    return " | ".join(parts)
 
 
 def _pdf_text(text: str) -> str:
@@ -81,6 +115,8 @@ def _encode_payload(
     findings: list[Finding],
     mode: str | None,
     created_at: str | None,
+    duration_sec: int | None = None,
+    options: dict | None = None,
 ) -> bytes:
     payload = {
         "version": 1,
@@ -88,6 +124,8 @@ def _encode_payload(
         "target": target,
         "mode": mode,
         "created_at": created_at,
+        "duration_sec": duration_sec,
+        "options": options,
         "findings": [
             {
                 "rule_id": f.rule_id,
@@ -223,7 +261,18 @@ def _decode_payload_b64(encoded_b64: bytes) -> ImportedScan:
             )
         )
 
-    return ImportedScan(target=target, findings=findings, mode=mode, created_at=created_at)
+    duration_raw = data.get("duration_sec")
+    duration_sec = int(duration_raw) if isinstance(duration_raw, (int, float)) and duration_raw >= 0 else None
+    options_raw = data.get("options")
+    options = options_raw if isinstance(options_raw, dict) else None
+    return ImportedScan(
+        target=target,
+        findings=findings,
+        mode=mode,
+        created_at=created_at,
+        duration_sec=duration_sec,
+        options=options,
+    )
 
 
 def parse_scan_pdf(pdf_bytes: bytes) -> ImportedScan:
@@ -361,6 +410,8 @@ def render_scan_pdf(
     mode: str | None = None,
     created_at: str | None = None,
     scan_id: int | None = None,
+    duration_sec: int | None = None,
+    options: dict | None = None,
 ) -> bytes:
     """Renderuje czytelny raport PDF z osadzonymi pełnymi danymi skanu do ponownego importu."""
     created_iso = created_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -374,17 +425,23 @@ def render_scan_pdf(
     mode_pl = _MODE_NAMES.get(mode or "", "Standardowy")
     date_label = created_iso.replace("T", " ").replace("+00:00", " UTC")
     scan_tag = f"Skan #{scan_id} | " if scan_id is not None else ""
+    dur_label = _format_duration_ascii(duration_sec)
+    dur_part = f" | Czas: {dur_label}" if dur_label else ""
+    opts_line = _format_options_ascii(options, mode=mode)
 
     doc = _PageBuilder(f"INZYNIER - Raport bezpieczenstwa: {host}")
     content_w = doc.WIDTH - 2 * doc.MARGIN_X
 
     # Nagłówek tytułowy z niebieskim akcentem
-    doc.rect(doc.MARGIN_X, doc.y - 68, content_w, 72, fill=(0.11, 0.16, 0.27))
-    doc.rect(doc.MARGIN_X, doc.y - 68, 6, 72, fill=(0.18, 0.36, 1.0))
+    header_h = 86 if opts_line else 72
+    doc.rect(doc.MARGIN_X, doc.y - (header_h - 4), content_w, header_h, fill=(0.11, 0.16, 0.27))
+    doc.rect(doc.MARGIN_X, doc.y - (header_h - 4), 6, header_h, fill=(0.18, 0.36, 1.0))
     doc.text(doc.MARGIN_X + 18, doc.y - 18, "INZYNIER - Raport bezpieczenstwa aplikacji WWW", size=14.5, bold=True, color=(1.0, 1.0, 1.0))
     doc.text(doc.MARGIN_X + 18, doc.y - 36, f"Strona: {host}", size=10.5, bold=True, color=(0.82, 0.89, 1.0))
-    doc.text(doc.MARGIN_X + 18, doc.y - 52, f"{scan_tag}Tryb: {mode_pl} | Data: {date_label}", size=9.0, color=(0.74, 0.80, 0.90))
-    doc.y -= 86
+    doc.text(doc.MARGIN_X + 18, doc.y - 52, f"{scan_tag}Tryb: {mode_pl} | Data: {date_label}{dur_part}", size=9.0, color=(0.74, 0.80, 0.90))
+    if opts_line:
+        doc.text(doc.MARGIN_X + 18, doc.y - 67, f"Opcje skanu: {opts_line}", size=8.7, color=(0.74, 0.80, 0.90))
+    doc.y -= (header_h + 14)
 
     # Pasek podsumowania (4 kafelki KPI)
     box_gap = 10.0
@@ -476,7 +533,14 @@ def render_scan_pdf(
             doc.y -= 3
 
     page_streams = doc.finalize()
-    payload_bytes = _encode_payload(target, findings, mode, created_iso)
+    payload_bytes = _encode_payload(
+        target,
+        findings,
+        mode,
+        created_iso,
+        duration_sec=duration_sec,
+        options=options,
+    )
     return _assemble_pdf(page_streams, payload_bytes, title=f"INZYNIER - {host}")
 
 

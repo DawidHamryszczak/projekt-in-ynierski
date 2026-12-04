@@ -390,3 +390,30 @@ def test_scan_job_tracks_step_progress_and_elapsed_time(tmp_path):
     assert snap["total_steps"] == 5
     assert 42 <= snap["progress"] <= 99
     assert snap["elapsed_sec"] >= 0
+
+
+def test_reports_include_scan_duration_and_user_options_and_preserve_on_pdf_import(tmp_path):
+    from alert_scanner import report_pdf
+    from alert_scanner.web import _scan_report_html, _scan_report_pdf
+
+    f1 = _finding("40018", Severity.HIGH, Verdict.REAL, 1, "http://example.test/search")
+    opts = {"ajax": True, "spider_minutes": 3, "max_scan_minutes": 20}
+    with Storage(tmp_path / "test.db") as db:
+        scan_id = db.save_scan(
+            "http://example.test",
+            [f1],
+            "focused",
+            duration_sec=255,
+            options=opts,
+        )
+        html = _scan_report_html(db, scan_id)
+        pdf_bytes, _ = _scan_report_pdf(db, scan_id)
+
+    assert "4 min 15 s" in html
+    assert "Dynamiczne zakładki (AJAX): Tak" in html
+    assert "Limit szukania podstron: 3 min" in html
+    assert "Limit czasu skanu: 20 min" in html
+
+    imported = report_pdf.parse_scan_pdf(pdf_bytes)
+    assert imported.duration_sec == 255
+    assert imported.options == opts

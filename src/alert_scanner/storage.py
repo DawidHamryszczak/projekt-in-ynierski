@@ -6,6 +6,7 @@ are the training data for the ML classifier.
 """
 
 from __future__ import annotations
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -23,6 +24,10 @@ class Storage:
         columns = {row[1] for row in self._connection.execute("PRAGMA table_info(scans)")}
         if "mode" not in columns:  # bazy sprzed zapisywania trybu skanu
             self._connection.execute("ALTER TABLE scans ADD COLUMN mode TEXT")
+        if "duration_sec" not in columns:
+            self._connection.execute("ALTER TABLE scans ADD COLUMN duration_sec INTEGER")
+        if "options_json" not in columns:
+            self._connection.execute("ALTER TABLE scans ADD COLUMN options_json TEXT")
 
     def save_scan(
         self,
@@ -30,15 +35,19 @@ class Storage:
         findings: list[Finding],
         mode: str | None = None,
         created_at: str | None = None,
+        duration_sec: int | None = None,
+        options: dict | None = None,
     ) -> int:
         """Save the scan and its findings in one transaction. Returns the scan id.
 
         `mode` is the scan mode (baseline, focused, full) or None when it is unknown.
         """
         created_at = created_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
+        options_json = json.dumps(options, ensure_ascii=False, separators=(",", ":")) if options else None
         with self._connection:
             cursor = self._connection.execute(
-                "INSERT INTO scans (target, created_at, mode) VALUES (?, ?, ?)", (target, created_at, mode)
+                "INSERT INTO scans (target, created_at, mode, duration_sec, options_json) VALUES (?, ?, ?, ?, ?)",
+                (target, created_at, mode, duration_sec, options_json),
             )
             scan_id = cursor.lastrowid
             placeholders = ", ".join("?" * (len(_FINDING_COLUMNS) + 1))
@@ -90,13 +99,37 @@ class Storage:
             SELECT s.id, s.target, s.created_at,
                    COUNT(f.id),
                    COALESCE(SUM(f.verdict = ?), 0),
-                   s.mode
+                   s.mode,
+                   s.duration_sec,
+                   s.options_json
             FROM scans s LEFT JOIN findings f ON f.scan_id = s.id
             GROUP BY s.id ORDER BY s.created_at DESC, s.id DESC
             """,
             (int(Verdict.REAL),),
         ).fetchall()
-        return [ScanSummary(*row) for row in rows]
+        summaries: list[ScanSummary] = []
+        for scan_id, target, created_at, finding_count, real_count, mode, duration_sec, options_json in rows:
+            parsed_opts: dict | None = None
+            if options_json:
+                try:
+                    raw_opts = json.loads(options_json)
+                    if isinstance(raw_opts, dict):
+                        parsed_opts = raw_opts
+                except ValueError:
+                    parsed_opts = None
+            summaries.append(
+                ScanSummary(
+                    id=scan_id,
+                    target=target,
+                    created_at=created_at,
+                    finding_count=finding_count,
+                    real_count=real_count,
+                    mode=mode,
+                    duration_sec=duration_sec,
+                    options=parsed_opts,
+                )
+            )
+        return summaries
 
     def close(self) -> None:
         self._connection.close()
@@ -116,6 +149,8 @@ class ScanSummary:
     finding_count: int
     real_count: int
     mode: str | None = None
+    duration_sec: int | None = None
+    options: dict | None = None
 
 
 def _finding_to_row(finding: Finding) -> tuple:
@@ -164,10 +199,12 @@ def _row_to_finding(row: tuple, instances: tuple[Instance, ...]) -> Finding:
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS scans (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    target      TEXT    NOT NULL,
-    created_at  TEXT    NOT NULL,
-    mode        TEXT
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    target       TEXT    NOT NULL,
+    created_at   TEXT    NOT NULL,
+    mode         TEXT,
+    duration_sec INTEGER,
+    options_json TEXT
 );
 CREATE TABLE IF NOT EXISTS findings (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

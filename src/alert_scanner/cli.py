@@ -14,6 +14,7 @@ import argparse
 import os
 import re
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from alert_scanner import catalog
@@ -124,13 +125,22 @@ class Console:
 
 
 def _analyze(args: argparse.Namespace, console: Console) -> int:
+    duration_sec: int | None = None
+    scan_options: dict | None = None
     if args.scan:
         report_path = Path(args.save_report or _default_report_path(args.mode))
         console.line(console.dim(f"Uruchamiam OWASP ZAP ({args.mode}) dla {args.scan} ..."))
+        t0 = time.monotonic()
         run_zap_scan(
             args.scan, report_path, ScanMode(args.mode),
             ajax=args.ajax, spider_minutes=args.spider_minutes, max_scan_minutes=args.max_minutes,
         )
+        duration_sec = max(1, int(time.monotonic() - t0))
+        scan_options = {
+            "ajax": bool(args.ajax),
+            "spider_minutes": args.spider_minutes,
+            "max_scan_minutes": args.max_minutes,
+        }
         console.line(console.dim(f"Surowy raport ZAP zapisano w {report_path}"))
     else:
         report_path = Path(args.report)
@@ -143,6 +153,7 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
     if args.scan:
         raw_findings = merge_findings(raw_findings, audit_target(target))
     assessment = assess(raw_findings, classifier)
+    mode = _scan_mode(args, report_path)
 
     print_assessment(console, target, assessment, show_filtered=args.show_filtered,
                      scope_note=scope_note)
@@ -150,10 +161,21 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
         print_coverage(console, KNOWN_APPS[args.compare](assessment))
     if not args.no_store:
         with Storage(args.db) as db:
-            scan_id = db.save_scan(target, assessment.all_findings(), _scan_mode(args, report_path))
+            scan_id = db.save_scan(
+                target,
+                assessment.all_findings(),
+                mode,
+                duration_sec=duration_sec,
+                options=scan_options,
+            )
         console.line(console.dim(f"Zapisano jako skan #{scan_id} w {args.db}"))
     if args.html:
-        _write_html(console, args.html, target, assessment, report_path.name, scope_note, classifier)
+        write_html_report(
+            args.html, target, assessment,
+            source=report_path.name, scope_note=scope_note, classifier=classifier,
+            mode=mode, duration_sec=duration_sec, options=scan_options,
+        )
+        console.line(console.dim(f"Zapisano raport HTML w {args.html}"))
     return 0
 
 

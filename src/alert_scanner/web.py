@@ -273,8 +273,20 @@ class ScanJob:
             if cancel_event.is_set():
                 raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
             self._set_status(run_id, "Zapisywanie wyników skanu…")
+            elapsed_sec = max(1, int(time.time() - self._started_ts)) if self._started_ts > 0 else None
+            scan_options = {
+                "ajax": bool(ajax),
+                "spider_minutes": spider_minutes,
+                "max_scan_minutes": max_scan_minutes,
+            }
             with Storage(self.db_path) as db:
-                scan_id = db.save_scan(target, assessment.all_findings(), mode.value)
+                scan_id = db.save_scan(
+                    target,
+                    assessment.all_findings(),
+                    mode.value,
+                    duration_sec=elapsed_sec,
+                    options=scan_options,
+                )
             result = {"state": "done", "scan_id": scan_id, "cancelling": False}
         except ScanCancelled:
             result = {"state": "cancelled", "cancelling": False}
@@ -453,11 +465,19 @@ def _scan_report_html(db: Storage, scan_id: int) -> str | None:
     if target is None:
         return None
     findings = db.load_findings(scan_id)
+    summary = next((s for s in db.list_scans() if s.id == scan_id), None)
     real = [f for f in findings if f.verdict == Verdict.REAL]
     noise = [f for f in findings if f.verdict == Verdict.NOISE]
     fps = [f for f in findings if f.verdict == Verdict.FALSE_POSITIVE]
     assessment = Assessment(real=real, noise=noise, false_positives=fps)
-    return report_html.render_html(target, assessment, source=f"Skan #{scan_id} (baza SQLite)")
+    return report_html.render_html(
+        target,
+        assessment,
+        source=f"Skan #{scan_id} (baza SQLite)",
+        mode=summary.mode if summary else None,
+        duration_sec=summary.duration_sec if summary else None,
+        options=summary.options if summary else None,
+    )
 
 
 def _scan_report_pdf(db: Storage, scan_id: int) -> tuple[bytes, str] | None:
@@ -472,6 +492,8 @@ def _scan_report_pdf(db: Storage, scan_id: int) -> tuple[bytes, str] | None:
         mode=summary.mode if summary else None,
         created_at=summary.created_at if summary else None,
         scan_id=scan_id,
+        duration_sec=summary.duration_sec if summary else None,
+        options=summary.options if summary else None,
     )
     host = re.sub(r"^https?://", "", target, flags=re.IGNORECASE).rstrip("/")
     host = re.sub(r"^host\.docker\.internal", "localhost", host, flags=re.IGNORECASE)
@@ -504,6 +526,8 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         "target": target,
         "created_at": summary.created_at if summary else "",
         "mode": summary.mode if summary else None,
+        "duration_sec": summary.duration_sec if summary else None,
+        "options": summary.options if summary else None,
         "latest_id": same_target[0].id if same_target else scan_id,
         "total_alerts": len(findings),
         "unique_paths_count": len({urlsplit(i.location.uri).path or "/" for f in findings
@@ -665,6 +689,8 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                         imported.findings,
                         imported.mode,
                         created_at=imported.created_at,
+                        duration_sec=imported.duration_sec,
+                        options=imported.options,
                     )
                 real_count = sum(1 for f in imported.findings if f.verdict == Verdict.REAL)
                 return self._json(
