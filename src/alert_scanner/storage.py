@@ -63,6 +63,38 @@ class Storage:
                 )
         return scan_id
 
+    def find_duplicate_scan(
+        self,
+        target: str,
+        findings: list[Finding],
+        mode: str | None = None,
+        created_at: str | None = None,
+    ) -> int | None:
+        """Return existing scan_id if an identical scan is already stored, otherwise None."""
+        norm_target = _normalize_target_key(target)
+        norm_mode = (mode or "").strip().lower()
+        target_sig = _findings_signature(findings)
+
+        if created_at:
+            rows = self._connection.execute(
+                "SELECT id, target, mode FROM scans WHERE created_at = ? ORDER BY id ASC",
+                (created_at,),
+            ).fetchall()
+        else:
+            rows = self._connection.execute(
+                "SELECT id, target, mode FROM scans ORDER BY id DESC LIMIT 50",
+            ).fetchall()
+
+        for scan_id, row_target, row_mode in rows:
+            if _normalize_target_key(row_target) != norm_target:
+                continue
+            if norm_mode and (row_mode or "").strip().lower() not in ("", norm_mode):
+                continue
+            existing_findings = self.load_findings(scan_id)
+            if _findings_signature(existing_findings) == target_sig:
+                return scan_id
+        return None
+
     def load_findings(self, scan_id: int) -> list[Finding]:
         """Real findings by rank first, then the filtered ones."""
         rows = self._connection.execute(
@@ -151,6 +183,29 @@ class ScanSummary:
     mode: str | None = None
     duration_sec: int | None = None
     options: dict | None = None
+
+
+def _normalize_target_key(target: str) -> str:
+    return (target or "").strip().rstrip("/").lower()
+
+
+def _findings_signature(findings: list[Finding]) -> tuple:
+    return tuple(
+        sorted(
+            (
+                f.rule_id,
+                f.name,
+                int(f.severity),
+                int(f.confidence),
+                f.location.uri,
+                f.location.method,
+                f.location.param,
+                f.occurrences,
+                None if f.verdict is None else int(f.verdict),
+            )
+            for f in findings
+        )
+    )
 
 
 def _finding_to_row(finding: Finding) -> tuple:

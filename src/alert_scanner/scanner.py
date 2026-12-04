@@ -1014,6 +1014,7 @@ def ensure_docker_ready(
         started = _try_start_docker_desktop(docker_path=docker, env=env)
         if started:
             deadline = time.monotonic() + wait_seconds
+            wake_attempts = 0
             while time.monotonic() < deadline:
                 if cancel_event:
                     if cancel_event.wait(2.0):
@@ -1023,6 +1024,21 @@ def ensure_docker_ready(
                 check = _probe_docker_info(docker, env, timeout=8)
                 if check is not None and check.returncode == 0:
                     break
+                wake_attempts += 1
+                # Na Windowsie po starcie GUI Docker Desktop wybudź silnik przez CLI (np. z Resource Saver)
+                if sys.platform == "win32" and wake_attempts in (5, 15):
+                    try:
+                        subprocess.Popen(
+                            [docker, "desktop", "start"],
+                            env=env,
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            close_fds=True,
+                            **_subprocess_no_window_kwargs(),
+                        )
+                    except OSError:
+                        pass
 
     if cancel_event and cancel_event.is_set():
         raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")

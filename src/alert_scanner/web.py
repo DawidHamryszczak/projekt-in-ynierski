@@ -12,7 +12,9 @@ import argparse
 import json
 import math
 import re
+import shutil
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime
@@ -460,6 +462,61 @@ def _optional_minutes(raw) -> int | None:
     return val
 
 
+def _send_os_notification(title: str, message: str) -> bool:
+    """Wysyła nieblokujące powiadomienie systemowe (Windows / macOS / Linux) jako fallback dla przeglądarki."""
+    clean_title = (title or "AgentGuard").replace("\r", " ").replace("\n", " ").strip()[:80]
+    clean_msg = (message or "").replace("\r", " ").replace("\n", " ").strip()[:240]
+    if not clean_msg:
+        return False
+
+    try:
+        if sys.platform == "win32":
+            ps_title = clean_title.replace("'", "''")
+            ps_msg = clean_msg.replace("'", "''")
+            script = (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "Add-Type -AssemblyName System.Drawing; "
+                "$n = New-Object System.Windows.Forms.NotifyIcon; "
+                "$n.Icon = [System.Drawing.SystemIcons]::Information; "
+                "$n.BalloonTipIcon = 'Info'; "
+                f"$n.BalloonTipTitle = '{ps_title}'; "
+                f"$n.BalloonTipText = '{ps_msg}'; "
+                "$n.Visible = $true; "
+                "$n.ShowBalloonTip(5000); "
+                "Start-Sleep -Seconds 6; "
+                "$n.Dispose()"
+            )
+            subprocess.Popen(
+                ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                **_subprocess_no_window_kwargs(),
+            )
+            return True
+        if sys.platform == "darwin":
+            esc_t = clean_title.replace("\\", "\\\\").replace('"', '\\"')
+            esc_m = clean_msg.replace("\\", "\\\\").replace('"', '\\"')
+            subprocess.Popen(
+                ["osascript", "-e", f'display notification "{esc_m}" with title "{esc_t}"'],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return True
+        if shutil.which("notify-send"):
+            subprocess.Popen(
+                ["notify-send", clean_title, clean_msg],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return True
+    except OSError:
+        return False
+    return False
+
+
 def _scan_report_html(db: Storage, scan_id: int) -> str | None:
     target = db.scan_target(scan_id)
     if target is None:
@@ -664,6 +721,19 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                     return self._json(_engine_status(db_path), 200)
                 except ScanError as error:
                     return self._json({"error": str(error)}, 500)
+            if path == "/api/notify":
+                content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if content_type != "application/json":
+                    return self._json({"error": "Dane powiadomienia muszą być w formacie JSON."}, 415)
+                try:
+                    length = int(self.headers.get("Content-Length", 0))
+                    body = json.loads(self.rfile.read(length) or b"{}")
+                except (ValueError, json.JSONDecodeError):
+                    return self._json({"error": "Nieprawidłowe dane powiadomienia."}, 400)
+                title = str(body.get("title") or "AgentGuard")
+                message = str(body.get("body") or "Powiadomienia systemowe są aktywne.")
+                sent = _send_os_notification(title, message)
+                return self._json({"sent": sent}, 200)
             if path == "/api/scan/cancel":
                 if not job.cancel():
                     return self._json({"error": "Żaden skan nie jest obecnie uruchomiony."}, 409)
@@ -684,14 +754,25 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                 except report_pdf.InvalidScanPdf as error:
                     return self._json({"error": str(error)}, 400)
                 with Storage(db_path) as db:
-                    scan_id = db.save_scan(
+                    existing_id = db.find_duplicate_scan(
                         imported.target,
                         imported.findings,
                         imported.mode,
                         created_at=imported.created_at,
-                        duration_sec=imported.duration_sec,
-                        options=imported.options,
                     )
+                    if existing_id is not None:
+                        scan_id = existing_id
+                        duplicate = True
+                    else:
+                        scan_id = db.save_scan(
+                            imported.target,
+                            imported.findings,
+                            imported.mode,
+                            created_at=imported.created_at,
+                            duration_sec=imported.duration_sec,
+                            options=imported.options,
+                        )
+                        duplicate = False
                 real_count = sum(1 for f in imported.findings if f.verdict == Verdict.REAL)
                 return self._json(
                     {
@@ -700,8 +781,9 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                         "mode": imported.mode,
                         "real_count": real_count,
                         "total_count": len(imported.findings),
+                        "duplicate": duplicate,
                     },
-                    201,
+                    200 if duplicate else 201,
                 )
             if path != "/api/scan":
                 return self._json({"error": "Nie znaleziono."}, 404)

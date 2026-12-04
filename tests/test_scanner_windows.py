@@ -17,7 +17,7 @@ def test_windows_candidates_derive_exe_from_custom_docker_path(monkeypatch):
     fake_docker = "/custom/Docker/Docker/resources/bin/docker.exe"
     candidates = scanner._windows_docker_desktop_candidates(fake_docker)
 
-    assert candidates[0].endswith("Docker/Docker/Docker Desktop.exe")
+    assert candidates[0].replace("\\", "/").endswith("Docker/Docker/Docker Desktop.exe")
     assert any("Docker Desktop.lnk" in c for c in candidates)
 
 

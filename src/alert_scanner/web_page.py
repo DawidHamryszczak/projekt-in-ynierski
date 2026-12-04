@@ -1744,14 +1744,47 @@ function playDoneSound(){
     tone(880.0,t+0.13,0.28);
   }catch(_){}
 }
-function sendDoneNotification(target){
+let titleFlashTimer=null;
+function flashTabTitle(msg){
   try{
-    if(prefs.notify&&"Notification" in window&&Notification.permission==="granted"){
-      new Notification(`${APP_SHORT} — skan zakończony`,{
-        body:`Sprawdzanie strony ${cleanHost(target)} zostało ukończone. Kliknij, aby zobaczyć wyniki.`
-      });
+    if(!document.hidden)return;
+    const orig=document.title;
+    let on=false;
+    clearInterval(titleFlashTimer);
+    titleFlashTimer=setInterval(()=>{
+      if(!document.hidden){clearInterval(titleFlashTimer);titleFlashTimer=null;document.title=orig;return}
+      on=!on;
+      document.title=on?`🔔 ${msg}`:orig;
+    },1100);
+    window.addEventListener("focus",()=>{
+      clearInterval(titleFlashTimer);titleFlashTimer=null;document.title=orig;
+    },{once:true});
+  }catch(_){}
+}
+async function sendSystemNotificationFallback(title,body){
+  try{
+    await api("/api/notify",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({title,body}),
+    });
+  }catch(_){}
+}
+function sendDoneNotification(target){
+  if(!prefs.notify)return;
+  const title=`${APP_SHORT} — skan zakończony`;
+  const body=`Sprawdzanie strony ${cleanHost(target)} zostało ukończone. Kliknij, aby zobaczyć wyniki.`;
+  flashTabTitle(`Skan zakończony (${cleanHost(target)})`);
+  let sentBrowser=false;
+  try{
+    if("Notification" in window&&Notification.permission==="granted"){
+      new Notification(title,{body});
+      sentBrowser=true;
     }
   }catch(_){}
+  if(!sentBrowser){
+    sendSystemNotificationFallback(title,body);
+  }
 }
 
 const MODE_META={
@@ -3418,7 +3451,11 @@ async function handlePdfImport(inp){
     await load(res.scan_id);
     fetchStatusAsync(true);
     go("dash");
-    setMsg("ok",`Zaimportowano skan strony <b>${esc(cleanHost(res.target))}</b> z pliku PDF (${pluralZadania(res.real_count)} do naprawy).`);
+    if(res.duplicate){
+      setMsg("info",`Ten skan strony <b>${esc(cleanHost(res.target))}</b> jest już w historii — otwarto istniejący wpis bez dublowania.`);
+    }else{
+      setMsg("ok",`Zaimportowano skan strony <b>${esc(cleanHost(res.target))}</b> z pliku PDF (${pluralZadania(res.real_count)} do naprawy).`);
+    }
   }catch(err){
     setMsg("err",esc(err.message));
   }finally{
@@ -3566,8 +3603,8 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Powiadomienie na pulpicie<span class="set-row-sub">${!notifSupported?"Ta przeglądarka nie obsługuje powiadomień systemowych":notifDenied?"Zablokowane w przeglądarce — po zmianie zgody kliknij przełącznik ponownie":"Pokaże dymek systemowy po zakończeniu skanu"}</span></div>
-          ${sw("notify",prefs.notify,!notifSupported?"disabled":"")}
+          <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifSupported&&Notification.permission==="granted"?"Aktywne w przeglądarce — dymek po zakończeniu skanu":"Pokaże dymek systemowy po zakończeniu skanu"} (<a href="javascript:void(0)" onclick="testDesktopNotification()" style="color:var(--fg);text-decoration:underline;text-underline-offset:2px;font-weight:550">wyślij test</a>)</span></div>
+          <label class="switch"><input type="checkbox" ${prefs.notify?"checked":""} onclick="toggleNotifyPref(this)"><span></span></label>
         </div>
       </div>
 
@@ -3625,44 +3662,55 @@ function clearAnimApiKey(){
   renderSettings(false);
   setMsg("ok","Usunięto zapisany klucz API.");
 }
-async function requestNotificationPermission(){
-  if(!("Notification" in window))return "unsupported";
-  if(Notification.permission==="granted")return "granted";
+function requestNotificationPermissionSync(){
+  if(!("Notification" in window))return Promise.resolve("unsupported");
+  if(Notification.permission==="granted")return Promise.resolve("granted");
+  if(Notification.permission==="denied")return Promise.resolve("denied");
   try{
-    const res=await new Promise(resolve=>{
-      let settled=false;
-      const done=p=>{if(!settled){settled=true;resolve(p||Notification.permission)}};
-      try{
-        const maybe=Notification.requestPermission(done);
-        if(maybe&&typeof maybe.then==="function")maybe.then(done,()=>done(Notification.permission));
-      }catch{
-        done(Notification.permission);
-      }
+    const maybe=Notification.requestPermission();
+    if(maybe&&typeof maybe.then==="function"){
+      return maybe.then(p=>p||Notification.permission,()=>Notification.permission);
+    }
+    return Promise.resolve(maybe||Notification.permission);
+  }catch(_){
+    return new Promise(resolve=>{
+      try{Notification.requestPermission(p=>resolve(p||Notification.permission))}
+      catch(__){resolve(Notification.permission)}
     });
-    return Notification.permission==="granted"?"granted":(res||Notification.permission);
-  }catch{
-    return Notification.permission;
   }
 }
-async function togglePref(key,checked){
-  if(key==="notify"&&checked){
-    const perm=await requestNotificationPermission();
-    if(perm==="unsupported"){
-      prefs.notify=false;persistPrefs();renderSettings(false);
-      setMsg("err","Twoja przeglądarka nie obsługuje powiadomień systemowych.");
-      return;
-    }
-    if(perm!=="granted"){
-      prefs.notify=false;persistPrefs();renderSettings(false);
-      setMsg("err",perm==="denied"
-        ?"Powiadomienia są zablokowane w przeglądarce dla tej strony. Zezwól na nie w ustawieniach przeglądarki i spróbuj ponownie."
-        :"Przeglądarka nie udzieliła zgody na powiadomienia. Możesz spróbować ponownie.");
-      return;
-    }
-    prefs.notify=true;persistPrefs();renderSettings(false);
-    setMsg("ok","Powiadomienia na pulpicie zostały włączone.");
+function testDesktopNotification(){
+  const title=`${APP_SHORT} — test powiadomień`;
+  const body="Powiadomienia działają poprawnie. Otrzymasz taki komunikat po zakończeniu skanu.";
+  if("Notification" in window&&Notification.permission==="granted"){
+    try{new Notification(title,{body});setMsg("ok","Wysłano testowe powiadomienie w przeglądarce.");return}catch(_){}
+  }
+  sendSystemNotificationFallback(title,body);
+  setMsg("ok","Wysłano testowe powiadomienie systemowe na pulpit.");
+}
+function toggleNotifyPref(inputEl){
+  const checked=!!(inputEl&&inputEl.checked);
+  if(!checked){
+    prefs.notify=false;persistPrefs();renderSettings(false);
+    setMsg("ok","Powiadomienia na pulpicie zostały wyłączone.");
     return;
   }
+  const permPromise=requestNotificationPermissionSync();
+  permPromise.then(perm=>{
+    prefs.notify=true;
+    persistPrefs();
+    renderSettings(false);
+    if(perm==="granted"){
+      try{new Notification(`${APP_SHORT} — powiadomienia włączone`,{body:"Otrzymasz powiadomienie, gdy skanowanie się zakończy."})}catch(_){}
+      setMsg("ok","Powiadomienia na pulpicie zostały włączone.");
+    }else{
+      sendSystemNotificationFallback(`${APP_SHORT} — powiadomienia włączone`,"Otrzymasz systemowe powiadomienie na pulpicie po zakończeniu skanu.");
+      setMsg("ok","Powiadomienia na pulpicie zostały włączone (tryb systemowy).");
+    }
+  });
+}
+async function togglePref(key,checked){
+  if(key==="notify"){toggleNotifyPref({checked});return}
   prefs[key]=!!checked;
   if(key==="ajax")scanDraft.ajax=!!checked;
   persistPrefs();

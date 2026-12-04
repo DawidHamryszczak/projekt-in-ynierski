@@ -292,6 +292,35 @@ def test_pdf_export_and_import_round_trip(tmp_path):
     assert data["real"][0]["rule_id"] == "40018"
     assert data["real"][0]["places"][0]["evidence"] == "SQL syntax"
     assert len(data["filtered"]) == 1
+    assert body["duplicate"] is False
+
+    # Ponowny import tego samego PDF-a do tej samej bazy nie tworzy duplikatu
+    status_dup, body_dup = _request(
+        dst_handler_cls,
+        "POST",
+        "/api/scans/import-pdf",
+        {"Content-Type": "application/pdf", "Host": PANEL, "Origin": f"http://{PANEL}"},
+        pdf_bytes,
+    )
+    assert status_dup == 200
+    assert body_dup["duplicate"] is True
+    assert body_dup["scan_id"] == body["scan_id"]
+    with Storage(db_dst) as db:
+        assert len(db.list_scans()) == 1
+
+    # Import PDF-a z powrotem do bazy źródłowej, w której ten skan już istnieje, też nie dubluje
+    status_src_dup, body_src_dup = _request(
+        src_handler_cls,
+        "POST",
+        "/api/scans/import-pdf",
+        {"Content-Type": "application/pdf", "Host": PANEL, "Origin": f"http://{PANEL}"},
+        pdf_bytes,
+    )
+    assert status_src_dup == 200
+    assert body_src_dup["duplicate"] is True
+    assert body_src_dup["scan_id"] == src_id
+    with Storage(db_src) as db:
+        assert len(db.list_scans()) == 1
 
 
 def test_pdf_import_rejects_foreign_pdf_and_csrf(tmp_path):
@@ -417,3 +446,32 @@ def test_reports_include_scan_duration_and_user_options_and_preserve_on_pdf_impo
     imported = report_pdf.parse_scan_pdf(pdf_bytes)
     assert imported.duration_sec == 255
     assert imported.options == opts
+
+
+def test_notify_endpoint_sends_system_notification_and_blocks_csrf(tmp_path, monkeypatch):
+    from alert_scanner import web as web_mod
+
+    sent_calls = []
+    monkeypatch.setattr(web_mod, "_send_os_notification", lambda t, m: (sent_calls.append((t, m)) or True))
+
+    handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
+    status, body = _request(
+        handler_cls,
+        "POST",
+        "/api/notify",
+        {"Content-Type": "application/json", "Host": PANEL, "Origin": f"http://{PANEL}"},
+        json.dumps({"title": "AgentGuard", "body": "Skan zakończony"}).encode("utf-8"),
+    )
+    assert status == 200
+    assert body == {"sent": True}
+    assert sent_calls == [("AgentGuard", "Skan zakończony")]
+
+    # Z obcej domeny (CSRF) musi być odrzucone
+    bad_status, _ = _request(
+        handler_cls,
+        "POST",
+        "/api/notify",
+        {"Content-Type": "application/json", "Host": PANEL, "Origin": "https://zla-strona.pl"},
+        json.dumps({"title": "X", "body": "Y"}).encode("utf-8"),
+    )
+    assert bad_status == 403
