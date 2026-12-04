@@ -2751,7 +2751,7 @@ function renderDash(v){
 
   /* Trend porównania z poprzednim skanem TEJ SAMEJ strony */
   const hist=current.history||[];
-  const sameSitePrev=current.previous||hist.filter(x=>cleanHost(x.target)===cleanHost(current.target)&&x.id<current.id).slice(-1)[0];
+  const sameSitePrev=("previous" in current)?current.previous:hist.filter(x=>cleanHost(x.target)===cleanHost(current.target)&&x.id<current.id).slice(-1)[0];
   let trendChip=`<span class="hchip">Pierwszy skan tej strony</span>`;
   if(sameSitePrev){
     const diff=totalReal-sameSitePrev.real;

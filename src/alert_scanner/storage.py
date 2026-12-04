@@ -92,7 +92,7 @@ class Storage:
                    COALESCE(SUM(f.verdict = ?), 0),
                    s.mode
             FROM scans s LEFT JOIN findings f ON f.scan_id = s.id
-            GROUP BY s.id ORDER BY s.id DESC
+            GROUP BY s.id ORDER BY s.created_at DESC, s.id DESC
             """,
             (int(Verdict.REAL),),
         ).fetchall()

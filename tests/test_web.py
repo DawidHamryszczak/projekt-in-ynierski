@@ -324,3 +324,24 @@ def test_pdf_import_rejects_foreign_pdf_and_csrf(tmp_path):
         fake_pdf,
     )
     assert status_csrf == 403
+
+
+def test_imported_older_scan_is_ordered_chronologically_by_created_at(tmp_path):
+    f1 = _finding("10038", Severity.MEDIUM, Verdict.REAL, 1, "http://pimex.pl/")
+    f2 = _finding("40018", Severity.HIGH, Verdict.REAL, 2, "http://pimex.pl/a")
+    with Storage(tmp_path / "test.db") as db:
+        newer_id = db.save_scan("http://pimex.pl", [f1, f2], "full", created_at="2026-12-04T01:52:00+00:00")
+        older_imported_id = db.save_scan("http://pimex.pl", [f1], "full", created_at="2026-12-03T23:14:00+00:00")
+
+        ordered_ids = [s.id for s in db.list_scans()]
+        assert ordered_ids == [newer_id, older_imported_id]
+
+        newer_data = scan_to_json(db, newer_id)
+        older_data = scan_to_json(db, older_imported_id)
+
+    assert newer_data["latest_id"] == newer_id
+    assert newer_data["previous"]["id"] == older_imported_id
+    assert [s["id"] for s in newer_data["history"]] == [older_imported_id, newer_id]
+    assert older_data["latest_id"] == newer_id
+    assert older_data["previous"] is None
+    assert [s["id"] for s in older_data["history"]] == [older_imported_id, newer_id]
