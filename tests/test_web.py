@@ -345,3 +345,28 @@ def test_imported_older_scan_is_ordered_chronologically_by_created_at(tmp_path):
     assert older_data["latest_id"] == newer_id
     assert older_data["previous"] is None
     assert [s["id"] for s in older_data["history"]] == [older_imported_id, newer_id]
+
+
+def test_scan_to_json_reports_new_and_resolved_findings(tmp_path):
+    f_stay = _finding("10038", Severity.MEDIUM, Verdict.REAL, 1, "http://pimex.pl/")
+    f_gone = _finding("40018", Severity.HIGH, Verdict.REAL, 2, "http://pimex.pl/login")
+    f_new = _finding("40012", Severity.HIGH, Verdict.REAL, 2, "http://pimex.pl/search")
+    with Storage(tmp_path / "test.db") as db:
+        first_id = db.save_scan("http://pimex.pl", [f_stay, f_gone], "full", created_at="2026-12-04T01:00:00+00:00")
+        second_id = db.save_scan("http://pimex.pl", [f_stay, f_new], "full", created_at="2026-12-04T02:00:00+00:00")
+        data = scan_to_json(db, second_id)
+
+    assert data["previous"]["id"] == first_id
+    assert [f["rule_id"] for f in data["real"] if f["is_new"]] == ["40012"]
+    assert [f["rule_id"] for f in data["resolved"]] == ["40018"]
+
+
+def test_confidence_block_has_no_scanner_certainty_caption():
+    from alert_scanner import web_page
+
+    assert "showTrendDiff" in web_page.PAGE
+    assert "Skaner jest pewny." not in web_page.PAGE
+    assert "Skaner jest dość pewny." not in web_page.PAGE
+    assert "Warto sprawdzić ręcznie." not in web_page.PAGE
+    assert "requestNotificationPermission" in web_page.PAGE
+    assert 'sw("notify",prefs.notify,notifDenied?"disabled":"")' not in web_page.PAGE

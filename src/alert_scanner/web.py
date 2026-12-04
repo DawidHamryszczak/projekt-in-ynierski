@@ -377,8 +377,13 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
     same_target = [s for s in scans if s.target == target]
     position = next((i for i, s in enumerate(same_target) if s.id == scan_id), 0)
     previous = same_target[position + 1] if position + 1 < len(same_target) else None
-    known = ({_finding_key(f) for f in db.load_findings(previous.id) if f.verdict == Verdict.REAL}
-             if previous else set())
+    prev_real = (
+        sorted((f for f in db.load_findings(previous.id) if f.verdict == Verdict.REAL), key=lambda f: f.rank or 0)
+        if previous else []
+    )
+    known = {_finding_key(f) for f in prev_real}
+    current_keys = {_finding_key(f) for f in real}
+    resolved = [finding_to_json(f) for f in prev_real if _finding_key(f) not in current_keys]
     return {
         "id": scan_id,
         "target": target,
@@ -390,6 +395,7 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
                                    for i in (f.instances or (Instance(f.location),))}),
         "real": [{**finding_to_json(f), "is_new": _finding_key(f) not in known if previous else None}
                  for f in real],
+        "resolved": resolved,
         "filtered": [filtered_to_json(f) for f in filtered],
         "noise_count": len(filtered),
         "previous": {"id": previous.id, "created_at": previous.created_at, "real": previous.real_count}

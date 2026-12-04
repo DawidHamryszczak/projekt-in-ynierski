@@ -258,7 +258,7 @@ html[data-theme="dark"] .di-dot.ok{background:#34c759;box-shadow:0 0 10px #34c75
 html[data-theme="dark"] .di-dot.warn{background:#ff9f0a;box-shadow:0 0 10px #ff9f0a}
 html[data-theme="dark"] .di-dot.bad{background:#ff453a;box-shadow:0 0 10px #ff453a}
 html[data-theme="dark"] .di-dot.blue{background:#cbd5e1;box-shadow:0 0 10px rgba(203,213,225,.75)}
-.di-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
 .di-tag{
   padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;
   background:rgba(15,23,42,.06);color:#334155;white-space:nowrap;flex:none;
@@ -273,7 +273,7 @@ html[data-theme="dark"] .di-tag.warn{background:rgba(255,159,10,.24);color:#fcd3
 html[data-theme="dark"] .di-tag.bad{background:rgba(255,69,58,.26);color:#fca5a5}
 html[data-theme="dark"] .di-tag.blue{background:rgba(226,232,240,.16);color:#e2e8f0}
 .di-sep{color:var(--muted);opacity:.55;flex:none}
-.di-sub{font-size:11.5px;color:var(--muted-strong);white-space:nowrap;flex:none}
+.di-sub{font-size:11.5px;color:var(--muted-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:260px}
 html[data-theme="dark"] .di-sep{color:#e2e8f0;opacity:.35}
 html[data-theme="dark"] .di-sub{color:rgba(226,232,240,.74)}
 .dynamic-island.scanning{
@@ -574,6 +574,9 @@ section#view{padding:8px 30px 52px;flex:1;min-width:0}
 .hchip.good{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
 .hchip.warn{background:var(--orange-bg);color:var(--orange-text);border-color:var(--orange-line)}
 .hchip.bad{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.hchip.clickable{cursor:pointer;font-family:inherit;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.hchip.clickable:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 6px 16px rgba(15,23,42,.12)}
+.hchip.clickable:active{transform:translateY(0)}
 .hero-cta{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 
 /* 4 Karty Architektury Wieloagentowej */
@@ -1264,7 +1267,6 @@ html[data-theme="dark"] .lab{--lab-accent:#5b8cff;--lab-accent-soft:rgba(91,140,
 .conf-meter i{display:block;height:6px;border-radius:999px;background:var(--glass-border-soft)}
 .conf-meter i.on{background:#2e5bff}
 html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
-.conf-note{font-size:12px;color:var(--muted-strong);margin-top:7px}
 
 .impacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .impact-pill{
@@ -1431,6 +1433,26 @@ html[data-theme="dark"] .modal-card{
 }
 html[data-theme="dark"] .modal-ico{color:#5b8cff}
 .modal-ico.danger{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.modal-ico.good{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
+.modal-card.wide{max-width:560px}
+.diff-list{margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;padding-right:2px}
+.diff-sec{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-strong);margin:8px 0 2px}
+.diff-sec:first-child{margin-top:0}
+.diff-row{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:14px;
+  background:var(--inner-card-bg);border:1px solid var(--inner-card-border);
+  text-align:left;width:100%;font-family:inherit;color:var(--fg);
+}
+.diff-row.clickable{cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+.diff-row.clickable:hover{transform:translateY(-1px);border-color:var(--blue-line);background:var(--inner-card-hover)}
+.diff-row-body{flex:1;min-width:0}
+.diff-row-title{font-size:13.5px;font-weight:650;color:var(--fg);line-height:1.3;overflow-wrap:anywhere}
+.diff-row-path{font-size:12px;color:var(--muted-strong);margin-top:2px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diff-row-tag{font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;flex:none}
+.diff-row-tag.new{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line)}
+.diff-row-tag.gone{background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-line)}
+.diff-row-arrow{color:var(--muted);flex:none;font-size:14px}
 .modal-ico svg{width:20px;height:20px}
 .modal-card h3{margin:0 0 6px;font-size:17px;font-weight:750;letter-spacing:-.015em;color:var(--fg)}
 .modal-card p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted-strong)}
@@ -1760,11 +1782,9 @@ function paramInfo(f,param,method){
 const CONF_LEVEL={"niska":1,"średnia":2,"wysoka":3,"potwierdzona":4};
 function confidenceHtml(f){
   const level=CONF_LEVEL[f.confidence]||2;
-  const note=level<=1?"Warto sprawdzić ręcznie.":level===2?"Skaner jest dość pewny.":"Skaner jest pewny.";
   return `<div class="conf-block">
     <div class="conf-head"><span class="kv-k">Pewność wykrycia</span><span class="conf-val">${esc(f.confidence)}</span></div>
     <div class="conf-meter">${[1,2,3,4].map(k=>`<i class="${k<=level?"on":""}"></i>`).join("")}</div>
-    <div class="conf-note">${note}</div>
   </div>`;
 }
 
@@ -2078,9 +2098,9 @@ function olderScanBanner(){
 }
 
 /* Okna dialogowe w stylu Liquid Glass zamiast systemowych okien przeglądarki. */
-function openModal(html){
+function openModal(html,cls=""){
   const m=$("#modal");
-  m.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">${html}</div>`;
+  m.innerHTML=`<div class="modal-card ${cls}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${html}</div>`;
   m.hidden=false;
   requestAnimationFrame(()=>m.classList.add("show"));
   return m;
@@ -2115,6 +2135,57 @@ function showTextDialog(title,text){
   document.addEventListener("keydown",onKey);
   m.onclick=e=>{if(e.target===m||e.target.closest("[data-close]"))finish()};
   const area=m.querySelector("textarea");area.focus();area.select();
+}
+function showTrendDiff(){
+  const prev=current&&current.previous;
+  if(!prev)return;
+  const added=(current.real||[]).map((f,idx)=>({f,idx})).filter(x=>x.f.is_new===true);
+  const resolved=current.resolved||[];
+  const diff=(current.real||[]).length-prev.real;
+  const icoCls=diff>0?"danger":(diff<0?"good":"");
+  const ico=diff<0?ICONS.check:(diff>0?ICONS.shield:ICONS.info);
+  let title="Zmiany od poprzedniego skanu";
+  if(diff>0&&added.length)title=`Nowe zagrożenia (${added.length})`;
+  else if(diff<0&&resolved.length)title=`Zagrożenia, które zniknęły (${resolved.length})`;
+  const both=added.length>0&&resolved.length>0;
+  const renderAdded=()=>added.map(({f,idx})=>`<button type="button" class="diff-row clickable" data-open-detail="${idx}" title="Kliknij, aby otworzyć szczegóły zagrożenia">
+    <span class="badge ${f.tier}">${esc(f.label)}</span>
+    <div class="diff-row-body"><div class="diff-row-title">${esc(f.title)}</div><div class="diff-row-path">${esc(formatPlace(stripParam(f.path)))}</div></div>
+    <span class="diff-row-tag new">Nowe</span>
+    <span class="diff-row-arrow">→</span>
+  </button>`).join("");
+  const renderResolved=()=>resolved.map(f=>`<div class="diff-row">
+    <span class="badge ${f.tier}">${esc(f.label)}</span>
+    <div class="diff-row-body"><div class="diff-row-title">${esc(f.title)}</div><div class="diff-row-path">${esc(formatPlace(stripParam(f.path)))}</div></div>
+    <span class="diff-row-tag gone">Zniknęło</span>
+  </div>`).join("");
+  let sections="";
+  if(diff<0){
+    if(resolved.length)sections+=(both?`<div class="diff-sec">Zniknęły (${resolved.length})</div>`:"")+renderResolved();
+    if(added.length)sections+=(both?`<div class="diff-sec">Pojawiły się nowe (${added.length})</div>`:"")+renderAdded();
+  }else{
+    if(added.length)sections+=(both?`<div class="diff-sec">Nowe zagrożenia (${added.length})</div>`:"")+renderAdded();
+    if(resolved.length)sections+=(both?`<div class="diff-sec">Zniknęły (${resolved.length})</div>`:"")+renderResolved();
+  }
+  if(!sections)sections=`<div class="empty" style="padding:18px">Brak szczegółowych zmian do wyświetlenia.</div>`;
+  const m=openModal(`<div class="modal-ico ${icoCls}">${ico}</div>
+    <h3 id="modal-title">${esc(title)}</h3>
+    <p>Porównanie ze skanem #${prev.id} (${esc(fmtRelative(prev.created_at))}).</p>
+    <div class="diff-list">${sections}</div>
+    <div class="modal-actions">
+      ${resolved.length?`<button type="button" class="btn ghost" data-open-prev="${prev.id}">Otwórz skan #${prev.id}</button>`:""}
+      <button type="button" class="btn" data-close>Zamknij</button>
+    </div>`,"wide");
+  const finish=()=>{document.removeEventListener("keydown",onKey);closeModal()};
+  const onKey=e=>{if(e.key==="Escape")finish()};
+  document.addEventListener("keydown",onKey);
+  m.onclick=e=>{
+    if(e.target===m||e.target.closest("[data-close]"))return finish();
+    const det=e.target.closest("[data-open-detail]");
+    if(det){const idx=Number(det.dataset.openDetail);finish();go("detail",idx);return}
+    const op=e.target.closest("[data-open-prev]");
+    if(op){const id=Number(op.dataset.openPrev);finish();openScan(id);return}
+  };
 }
 function fieldError(name,message){
   const box=$(`#${name}-error`), field=$(`#${name}`);
@@ -2575,13 +2646,15 @@ function updateIsland(){
     const f=current.real[detailIdx];
     const done=isFixed(current.id,f);
     const tone=done?"ok":(f.tier==="high"?"bad":(f.tier==="medium"?"warn":"warn"));
+    const shortPlace=formatPlace(stripParam(f.path));
     island.style.display="";
+    island.title=`${categoryPlainType(f.category)} — ${formatPlace(f.path)}`;
     island.innerHTML=`
       <span class="di-dot ${tone}"></span>
       <span class="di-main">${esc(categoryPlainType(f.category))}</span>
       <span class="di-tag ${tone}">${done?"Naprawione":esc(f.tier_label)}</span>
       <span class="di-sep">·</span>
-      <span class="di-sub">${esc(formatPlace(f.path))}</span>`;
+      <span class="di-sub">${esc(shortPlace)}</span>`;
     return;
   }
   if(view==="scan"){
@@ -2755,8 +2828,12 @@ function renderDash(v){
   let trendChip=`<span class="hchip">Pierwszy skan tej strony</span>`;
   if(sameSitePrev){
     const diff=totalReal-sameSitePrev.real;
-    if(diff<0)trendChip=`<span class="hchip good">↓ ${Math.abs(diff)} mniej niż poprzednio</span>`;
-    else if(diff>0)trendChip=`<span class="hchip bad">↑ +${diff} więcej niż poprzednio</span>`;
+    const addedCount=r.filter(f=>f.is_new===true).length;
+    const resolvedCount=(current.resolved||[]).length;
+    const hasChanges=diff!==0||addedCount>0||resolvedCount>0;
+    if(diff<0)trendChip=`<button type="button" class="hchip good clickable" onclick="showTrendDiff()" title="Kliknij, aby zobaczyć zagrożenia, które zniknęły">↓ ${Math.abs(diff)} mniej niż poprzednio</button>`;
+    else if(diff>0)trendChip=`<button type="button" class="hchip bad clickable" onclick="showTrendDiff()" title="Kliknij, aby zobaczyć nowe zagrożenia">↑ +${diff} więcej niż poprzednio</button>`;
+    else if(hasChanges)trendChip=`<button type="button" class="hchip clickable" onclick="showTrendDiff()" title="Kliknij, aby zobaczyć listę zmian">Bez zmian liczbowo (${addedCount} nowe, ${resolvedCount} zniknęły)</button>`;
     else trendChip=`<span class="hchip">Bez zmian od ostatniego skanu</span>`;
   }
 
@@ -3428,8 +3505,8 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifDenied?"Zablokowane w ustawieniach przeglądarki":"Pokaże dymek systemowy po zakończeniu skanu"}</span></div>
-          ${sw("notify",prefs.notify,notifDenied?"disabled":"")}
+          <div>Powiadomienie na pulpicie<span class="set-row-sub">${!notifSupported?"Ta przeglądarka nie obsługuje powiadomień systemowych":notifDenied?"Zablokowane w przeglądarce — po zmianie zgody kliknij przełącznik ponownie":"Pokaże dymek systemowy po zakończeniu skanu"}</span></div>
+          ${sw("notify",prefs.notify,!notifSupported?"disabled":"")}
         </div>
       </div>
 
@@ -3487,12 +3564,43 @@ function clearAnimApiKey(){
   renderSettings(false);
   setMsg("ok","Usunięto zapisany klucz API.");
 }
+async function requestNotificationPermission(){
+  if(!("Notification" in window))return "unsupported";
+  if(Notification.permission==="granted")return "granted";
+  try{
+    const res=await new Promise(resolve=>{
+      let settled=false;
+      const done=p=>{if(!settled){settled=true;resolve(p||Notification.permission)}};
+      try{
+        const maybe=Notification.requestPermission(done);
+        if(maybe&&typeof maybe.then==="function")maybe.then(done,()=>done(Notification.permission));
+      }catch{
+        done(Notification.permission);
+      }
+    });
+    return Notification.permission==="granted"?"granted":(res||Notification.permission);
+  }catch{
+    return Notification.permission;
+  }
+}
 async function togglePref(key,checked){
-  if(key==="notify"&&checked&&"Notification" in window){
-    if(Notification.permission==="default"){
-      const perm=await Notification.requestPermission();
-      if(perm!=="granted"){prefs.notify=false;persistPrefs();renderSettings(false);setMsg("err","Przeglądarka nie udzieliła zgody na powiadomienia.");return}
-    }else if(Notification.permission==="denied"){prefs.notify=false;persistPrefs();renderSettings(false);return}
+  if(key==="notify"&&checked){
+    const perm=await requestNotificationPermission();
+    if(perm==="unsupported"){
+      prefs.notify=false;persistPrefs();renderSettings(false);
+      setMsg("err","Twoja przeglądarka nie obsługuje powiadomień systemowych.");
+      return;
+    }
+    if(perm!=="granted"){
+      prefs.notify=false;persistPrefs();renderSettings(false);
+      setMsg("err",perm==="denied"
+        ?"Powiadomienia są zablokowane w przeglądarce dla tej strony. Zezwól na nie w ustawieniach przeglądarki i spróbuj ponownie."
+        :"Przeglądarka nie udzieliła zgody na powiadomienia. Możesz spróbować ponownie.");
+      return;
+    }
+    prefs.notify=true;persistPrefs();renderSettings(false);
+    setMsg("ok","Powiadomienia na pulpicie zostały włączone.");
+    return;
   }
   prefs[key]=!!checked;
   if(key==="ajax")scanDraft.ajax=!!checked;
