@@ -370,3 +370,23 @@ def test_confidence_block_has_no_scanner_certainty_caption():
     assert "Warto sprawdzić ręcznie." not in web_page.PAGE
     assert "requestNotificationPermission" in web_page.PAGE
     assert 'sw("notify",prefs.notify,notifDenied?"disabled":"")' not in web_page.PAGE
+    assert "liveScanMetrics" in web_page.PAGE
+
+
+def test_scan_job_tracks_step_progress_and_elapsed_time(tmp_path):
+    from alert_scanner.scanner import ScanMode
+
+    job = ScanJob(str(tmp_path / "test.db"), tmp_path)
+    with job._lock:
+        job._run_id = 1
+        job._mode = ScanMode.FULL
+        job._started_ts = 1000.0
+        job._stage_ts = 1000.0
+        job._active_budget_sec = 600.0
+        job._state = {"state": "running", "target": "http://example.test", "mode": "full", "step": 1, "total_steps": 5, "cancelling": False}
+    job._set_status(1, "Testowanie formularzy i podatności…")
+    snap = job.snapshot()
+    assert snap["step"] == 4
+    assert snap["total_steps"] == 5
+    assert 42 <= snap["progress"] <= 99
+    assert snap["elapsed_sec"] >= 0

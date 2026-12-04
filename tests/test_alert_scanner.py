@@ -7,7 +7,7 @@ from alert_scanner.cli import main
 from alert_scanner.domain import Confidence, Finding, Location, Severity, Verdict
 from alert_scanner.known_vulnerabilities import juice_shop_coverage
 from alert_scanner.risk_rules import assess, classify
-from alert_scanner.scanner import ScanMode, build_docker_command, build_focused_plan
+from alert_scanner.scanner import ScanMode, build_docker_command, build_focused_plan, build_full_plan
 from alert_scanner.storage import Storage
 from alert_scanner.zap_parser import ZapReportError, parse_report
 
@@ -104,12 +104,26 @@ def test_storage_keeps_the_assessment(tmp_path):
 
 def test_scan_modes_run_the_right_zap_commands():
     assert "zap-baseline.py" in build_docker_command(TARGET, ScanMode.BASELINE, "workdir")
-    assert "zap-full-scan.py" in build_docker_command(TARGET, ScanMode.FULL, "workdir")
+    focused_cmd = build_docker_command(TARGET, ScanMode.FOCUSED, "workdir")
+    full_cmd = build_docker_command(TARGET, ScanMode.FULL, "workdir")
+    assert "-autorun" in focused_cmd
+    assert "scanner.injectable=31" in focused_cmd
+    assert "-autorun" in full_cmd
+    assert "scanner.injectable=31" in full_cmd
 
     plan = build_focused_plan(TARGET)
     assert 'defaultThreshold: "off"' in plan  # every rule is off unless listed below
+    assert "defaultStrength: high" in plan
+    assert "threadPerHost: 16" in plan
+    assert "type: requestor" in plan
     for rule in catalog.focused_scan_rules():
         assert f"- id: {rule}\n" in plan
+
+    full_plan = build_full_plan(TARGET)
+    assert 'defaultThreshold: "low"' in full_plan
+    assert "defaultStrength: insane" in full_plan
+    assert "threadPerHost: 16" in full_plan
+    assert "inScopeOnly: true" in full_plan
 
 
 def test_real_full_scan_report_end_to_end(tmp_path, capsys):

@@ -41,12 +41,14 @@ CATEGORIES: tuple[Category, ...] = (
         key="injection",
         title="Ktoś może włamać się do Twojej bazy danych",
         owasp="A03:2021 Injection",
-        cwes=frozenset({89, 90, 78, 94, 643, 917, 943}),
+        cwes=frozenset({89, 90, 78, 94, 611, 643, 917, 943, 1336}),
         alert_rules=frozenset({"40018", "40019", "40020", "40021", "40022", "40024", "40027",
-                           "90018", "90019", "90020", "90021", "40033"}),
-        # Generic SQLi, SQLite, OS command and server-side code injection. The time-based
-        # tests for specific databases (Oracle, MSSQL, ...) are left out: they are the slowest.
-        active_rules=frozenset({"40018", "40024", "90019", "90020"}),
+                           "40033", "90018", "90019", "90020", "90021", "90023", "90035", "90036"}),
+        # Generic SQLi, OS command, server-side code, XXE and SSTI (fast release rules;
+        # slow DB-specific time-based SQLi rules run in full mode).
+        active_rules=frozenset({
+            "40018", "90019", "90020", "90023", "90035", "90036",
+        }),
     ),
     Category(
         key="xss",
@@ -54,22 +56,25 @@ CATEGORIES: tuple[Category, ...] = (
         owasp="A03:2021 Injection",
         cwes=frozenset({79, 80}),
         alert_rules=frozenset({"40012", "40014", "40016", "40017", "40026"}),
-        active_rules=frozenset({"40012", "40014", "40026"}),  # reflected, persistent, DOM
+        active_rules=frozenset({"40012", "40014", "40016", "40017", "40026"}),  # reflected, persistent, DOM
     ),
     Category(
         key="files",
         title="Ktoś może odczytać pliki, które powinny być prywatne",
         owasp="A01:2021 Broken Access Control",
         cwes=frozenset({22, 23, 36, 98, 527, 528, 530, 538, 548}),
-        alert_rules=frozenset({"0", "6", "7", "40034", "40035", "10045", "10095"}),
-        active_rules=frozenset({"0", "6", "7"}),  # directory listing, path traversal, remote file include
+        alert_rules=frozenset({
+            "0", "6", "7", "40032", "40034", "40035", "40042", "10045", "10095", "10099",
+            "INZ-002", "INZ-003", "INZ-007",
+        }),
+        active_rules=frozenset({"0", "6", "7", "40032", "40034", "40035", "40042"}),
     ),
     Category(
         key="redirect",
         title="Ktoś może przekierować Twoich odwiedzających na fałszywą stronę",
         owasp="A01:2021 Broken Access Control",
-        cwes=frozenset({601}),
-        alert_rules=frozenset({"20019", "10028"}),
+        cwes=frozenset({601, 918}),
+        alert_rules=frozenset({"20019", "10028", "40046", "90034"}),
         active_rules=frozenset({"20019"}),
     ),
     Category(
@@ -84,14 +89,14 @@ CATEGORIES: tuple[Category, ...] = (
         title="Logowanie użytkowników jest słabo chronione",
         owasp="A07:2021 Identification and Authentication Failures",
         cwes=frozenset({614, 1004, 1275, 565, 315, 598, 384, 613}),
-        alert_rules=frozenset({"10010", "10011", "10054", "90033", "3"}),
+        alert_rules=frozenset({"10010", "10011", "10054", "90033", "3", "INZ-014"}),
     ),
     Category(
         key="cross_site",
         title="Inna strona może działać w imieniu Twoich odwiedzających",
         owasp="A01:2021 Broken Access Control",
         cwes=frozenset({352, 942, 264, 346}),
-        alert_rules=frozenset({"10098", "40040", "10202", "20012"}),
+        alert_rules=frozenset({"10098", "40040", "10202", "20012", "INZ-008"}),
     ),
     Category(
         key="outdated",
@@ -105,14 +110,17 @@ CATEGORIES: tuple[Category, ...] = (
         title="Zabezpieczenia przeglądarki nie są włączone",
         owasp="A05:2021 Security Misconfiguration",
         cwes=frozenset({693, 16}),
-        alert_rules=frozenset({"10038", "10055", "10021", "10063", "90004"}),
+        alert_rules=frozenset({"10038", "10055", "10021", "10063", "90004", "INZ-009", "INZ-011"}),
     ),
     Category(
         key="info_leak",
         title="Strona ujawnia zbyt wiele informacji o sobie",
         owasp="A05:2021 Security Misconfiguration",
-        cwes=frozenset({200, 209, 359, 497, 550, 615, 540, 541}),
-        alert_rules=frozenset({"10036", "10037", "10096", "10027", "10023", "90022", "10024", "10062", "2"}),
+        cwes=frozenset({200, 209, 359, 497, 532, 550, 615, 540, 541}),
+        alert_rules=frozenset({
+            "10036", "10037", "10096", "10027", "10023", "90022", "10024", "10062", "2",
+            "INZ-001", "INZ-004", "INZ-005", "INZ-006", "INZ-010", "INZ-012", "INZ-015",
+        }),
     ),
     Category(
         key="third_party",
@@ -126,7 +134,7 @@ CATEGORIES: tuple[Category, ...] = (
         title="Ruch do strony nie jest w pełni szyfrowany",
         owasp="A02:2021 Cryptographic Failures",
         cwes=frozenset({311, 319, 326, 523}),
-        alert_rules=frozenset({"10035", "10040", "10047"}),
+        alert_rules=frozenset({"10035", "10040", "10047", "INZ-013"}),
     ),
 )
 

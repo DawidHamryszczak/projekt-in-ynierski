@@ -25,13 +25,65 @@ import time
 import uuid
 from enum import StrEnum
 from pathlib import Path
+import urllib.request
 from alert_scanner import catalog
 
 # Defined before the functions because they are used as default argument values.
 ZAP_IMAGE = "ghcr.io/zaproxy/zaproxy:stable"
-FOCUSED_SPIDER_MINUTES = 2
-FOCUSED_AJAX_MINUTES = 3
-FOCUSED_SCAN_MINUTES = 15
+FOCUSED_SPIDER_MINUTES = 3
+FOCUSED_AJAX_MINUTES = 5
+FOCUSED_SCAN_MINUTES = 30
+FULL_SPIDER_MINUTES = 5
+FULL_AJAX_MINUTES = 8
+FULL_SCAN_MINUTES = 60
+
+# Standard RFC/OWASP/CMS discovery endpoints seeded into ZAP's site tree so passive & active
+# scanners automatically inspect them if present on the target.
+_DISCOVERY_PATHS: tuple[str, ...] = (
+    "/robots.txt",
+    "/sitemap.xml",
+    "/.well-known/security.txt",
+    "/.well-known/openid-configuration",
+    "/metrics",
+    "/api-docs",
+    "/swagger-ui.html",
+    "/swagger.json",
+    "/openapi.json",
+    "/v3/api-docs",
+    "/v2/api-docs",
+    "/graphql",
+    "/ftp",
+    "/admin",
+    "/login",
+    "/register",
+    "/search",
+    "/phpinfo.php",
+    "/wp-json/wp/v2/users",
+    "/xmlrpc.php",
+    "/wp-login.php",
+    "/readme.html",
+    "/wp-content/debug.log",
+    "/phpmyadmin/",
+    "/adminer.php",
+    "/actuator",
+    "/actuator/health",
+    "/server-status",
+    "/package.json",
+    "/crossdomain.xml",
+    "/health",
+    "/status",
+)
+_OPENAPI_CANDIDATES: tuple[str, ...] = (
+    "/openapi.json",
+    "/swagger.json",
+    "/v3/api-docs",
+    "/v2/api-docs",
+    "/api-docs/swagger.json",
+    "/swagger/v1/swagger.json",
+)
+_STATIC_EXCLUDE_REGEX = (
+    r".*\.(?:png|jpe?g|gif|ico|webp|avif|woff2?|ttf|eot|mp4|mp3|webm|ogg|pdf)(?:\?.*)?$"
+)
 
 
 class ScanMode(StrEnum):
@@ -70,15 +122,27 @@ def run_zap_scan(
     # folders with non-ASCII names, and the project folder has one.
     with tempfile.TemporaryDirectory(prefix="alert-scanner-zap-") as workdir:
         os.chmod(workdir, 0o777)  # ZAP runs as a different user inside the container
-        if mode is ScanMode.FOCUSED:
-            # --spider-minutes caps both spiders in focused mode.
-            plan = build_focused_plan(
-                target,
-                ajax=ajax,
-                spider_minutes=spider_minutes or FOCUSED_SPIDER_MINUTES,
-                ajax_minutes=spider_minutes or FOCUSED_AJAX_MINUTES,
-                max_scan_minutes=max_scan_minutes or FOCUSED_SCAN_MINUTES,
-            )
+        if mode in (ScanMode.FOCUSED, ScanMode.FULL):
+            openapi_url = _discover_openapi_url(target)
+            if mode is ScanMode.FOCUSED:
+                # --spider-minutes caps both spiders in focused mode.
+                plan = build_focused_plan(
+                    target,
+                    ajax=ajax,
+                    spider_minutes=spider_minutes or FOCUSED_SPIDER_MINUTES,
+                    ajax_minutes=spider_minutes or FOCUSED_AJAX_MINUTES,
+                    max_scan_minutes=max_scan_minutes or FOCUSED_SCAN_MINUTES,
+                    openapi_url=openapi_url,
+                )
+            else:
+                plan = build_full_plan(
+                    target,
+                    ajax=ajax,
+                    spider_minutes=spider_minutes or FULL_SPIDER_MINUTES,
+                    ajax_minutes=spider_minutes or FULL_AJAX_MINUTES,
+                    max_scan_minutes=max_scan_minutes or FULL_SCAN_MINUTES,
+                    openapi_url=openapi_url,
+                )
             (Path(workdir) / _PLAN_FILE).write_text(plan, encoding="utf-8")
         command = build_docker_command(
             target, mode, workdir,
@@ -144,6 +208,10 @@ def parse_zap_progress(line: str) -> str | None:
     if "anti-csrf" in low or "cross-origin" in low or "cors" in low:
         return "Sprawdzanie ochrony formularzy i sesji…"
 
+    if "job requestor" in low or "requestor" in low:
+        return "Sprawdzanie standardowych ścieżek i plików konfiguracyjnych…"
+    if "job openapi" in low or "openapi" in low:
+        return "Importowanie definicji API (OpenAPI/Swagger)…"
     if "reading " in low and "alerts" in low:
         return "Zbieranie wykrytych ostrzeżeń…"
     if "job report" in low or "generating report" in low or "report written" in low or text.startswith(("PASS:", "WARN-NEW:", "FAIL-NEW:")):
@@ -288,20 +356,160 @@ def build_docker_command(
     if container_name:
         command += ["--name", container_name]
     command += ["-v", f"{workdir}:/zap/wrk/:rw", image]
-    if mode is ScanMode.FOCUSED:
-        # The plan file is written to workdir by run_zap_scan().
-        return command + ["zap.sh", "-cmd", "-autorun", f"/zap/wrk/{_PLAN_FILE}"]
+    if mode in (ScanMode.FOCUSED, ScanMode.FULL):
+        # The Automation Framework plan file is written to workdir by run_zap_scan().
+        # scanner.injectable=31 enables all input vectors (query, POST, URL path, headers, cookies)
+        # and addQueryParam=true also tests query parameters on endpoints without existing ones.
+        return command + [
+            "zap.sh",
+            "-cmd",
+            "-config", "scanner.injectable=31",
+            "-config", "scanner.addQueryParam=true",
+            "-config", "scanner.maxResultsToList=2000",
+            "-autorun", f"/zap/wrk/{_PLAN_FILE}",
+        ]
 
     command += [_ZAP_SCRIPTS[mode], "-t", target, "-J", _REPORT_FILE, "-d"]
     if ajax:
         command.append("-j")
-    effective_spider = spider_minutes if spider_minutes is not None else (FOCUSED_SPIDER_MINUTES if mode is ScanMode.FULL else None)
-    if effective_spider is not None:
-        command += ["-m", str(effective_spider)]
-    if mode is ScanMode.FULL:
-        effective_max = max_scan_minutes if max_scan_minutes is not None else FOCUSED_SCAN_MINUTES
-        command += ["-z", f"-config scanner.maxScanDurationInMins={effective_max}"]
+    if spider_minutes is not None:
+        command += ["-m", str(spider_minutes)]
+    command += [
+        "-z",
+        "-config spider.thread=8 -config spider.parseComments=true "
+        "-config spider.parseRobotsTxt=true -config spider.parseSitemapXml=true "
+        "-config spider.parseGit=true",
+    ]
     return command
+
+
+def _discover_openapi_url(target: str) -> str | None:
+    """Fast passive probe for a standard OpenAPI/Swagger JSON/YAML spec on the target."""
+    base = target.rstrip("/")
+    local_base = re.sub(r"^http(s?)://host\.docker\.internal", r"http\1://127.0.0.1", base, flags=re.IGNORECASE)
+    for path in _OPENAPI_CANDIDATES:
+        probe_url = local_base + path
+        try:
+            req = urllib.request.Request(probe_url, headers={"User-Agent": "INZYNIER-Scanner"})
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                if resp.status != 200:
+                    continue
+                ct = (resp.headers.get("Content-Type") or "").lower()
+                snippet = resp.read(512).decode("utf-8", errors="ignore").lstrip()
+                if ("json" in ct or "yaml" in ct or "yml" in ct) and (
+                    '"openapi"' in snippet or '"swagger"' in snippet or snippet.startswith(("openapi:", "swagger:"))
+                ):
+                    return base + path
+        except Exception:
+            continue
+    return None
+
+
+def _build_automation_plan(
+    target: str,
+    *,
+    ajax: bool,
+    spider_minutes: int,
+    ajax_minutes: int,
+    max_scan_minutes: int,
+    default_strength: str,
+    default_threshold: str,
+    rules: list[str] | None = None,
+    rule_threshold: str = "low",
+    max_rule_minutes: int | None = None,
+    openapi_url: str | None = None,
+) -> str:
+    """Shared ZAP Automation Framework YAML builder for fast, strictly in-scope scans."""
+    base = target.rstrip("/")
+    scope_regex = re.escape(base) + ".*"
+    rule_block = ""
+    if rules:
+        rule_lines = "\n".join(
+            f"        - id: {rule}\n          threshold: {rule_threshold}" for rule in rules
+        )
+        rule_block = f"\n      rules:\n{rule_lines}"
+
+    openapi_job = f"""
+  - type: openapi
+    parameters:
+      apiUrl: {_yaml_quote(openapi_url)}
+      targetUrl: {_yaml_quote(base)}
+      context: target""" if openapi_url else ""
+
+    requestor_items = "\n".join(
+        f"        - url: {_yaml_quote(base + path)}\n          method: GET"
+        for path in _DISCOVERY_PATHS
+    )
+    ajax_job = f"""
+  - type: spiderAjax
+    parameters:
+      context: target
+      maxDuration: {ajax_minutes}
+      maxCrawlDepth: 12
+      maxCrawlStates: 0
+      numberOfBrowsers: 4
+      eventWait: 400
+      reloadWait: 500
+      clickDefaultElems: true
+      inScopeOnly: true
+      browserId: firefox-headless""" if ajax else ""
+
+    rule_cap = max_rule_minutes if max_rule_minutes is not None else max(3, max_scan_minutes // 3)
+    return f"""env:
+  contexts:
+    - name: target
+      urls:
+        - {_yaml_quote(target)}
+      includePaths:
+        - {_yaml_quote(scope_regex)}
+      excludePaths:
+        - {_yaml_quote(_STATIC_EXCLUDE_REGEX)}
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 50{openapi_job}
+  - type: requestor
+    parameters:
+      user: ""
+    requests:
+{requestor_items}
+  - type: spider
+    parameters:
+      context: target
+      maxDuration: {spider_minutes}
+      maxDepth: 10
+      threadCount: 8
+      parseComments: true
+      parseRobotsTxt: true
+      parseSitemapXml: true
+      parseGit: true
+      parseDsStore: true
+      parseSVNEntries: true{ajax_job}
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+  - type: activeScan
+    parameters:
+      context: target
+      threadPerHost: 16
+      delayInMs: 0
+      handleAntiCSRFTokens: true
+      maxScanDurationInMins: {max_scan_minutes}
+      maxRuleDurationInMins: {rule_cap}
+    policyDefinition:
+      defaultStrength: {default_strength}
+      defaultThreshold: "{default_threshold}"{rule_block}
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: {_REPORT_FILE}
+"""
 
 
 def build_focused_plan(
@@ -312,64 +520,47 @@ def build_focused_plan(
     spider_minutes: int = FOCUSED_SPIDER_MINUTES,
     ajax_minutes: int = FOCUSED_AJAX_MINUTES,
     max_scan_minutes: int = FOCUSED_SCAN_MINUTES,
+    openapi_url: str | None = None,
 ) -> str:
-    """YAML plan for the ZAP Automation Framework.
-
-    The context covers only the target, so third-party sites are neither crawled
-    nor attacked. All active rules are switched off except `rules`. Each rule gets
-    at most half of the total time, so one slow rule cannot use it all.
-    """
-    rules = rules if rules is not None else catalog.focused_scan_rules()
-    scope_regex = re.escape(target.rstrip("/")) + ".*"
-    rule_lines = "\n".join(
-        f"        - id: {rule}\n          threshold: medium" for rule in rules
+    """YAML plan for the ZAP Automation Framework (focused high-impact ruleset)."""
+    selected = rules if rules is not None else catalog.focused_scan_rules()
+    return _build_automation_plan(
+        target,
+        ajax=ajax,
+        spider_minutes=spider_minutes,
+        ajax_minutes=ajax_minutes,
+        max_scan_minutes=max_scan_minutes,
+        default_strength="high",
+        default_threshold="off",
+        rules=selected,
+        rule_threshold="low",
+        max_rule_minutes=max(4, min(6, max_scan_minutes // 4)),
+        openapi_url=openapi_url,
     )
-    ajax_job = f"""
-  - type: spiderAjax
-    parameters:
-      context: target
-      maxDuration: {ajax_minutes}
-      inScopeOnly: true
-      browserId: firefox-headless""" if ajax else ""
-    return f"""env:
-  contexts:
-    - name: target
-      urls:
-        - {_yaml_quote(target)}
-      includePaths:
-        - {_yaml_quote(scope_regex)}
-  parameters:
-    failOnError: false
-    failOnWarning: false
-    progressToStdout: true
-jobs:
-  - type: passiveScan-config
-    parameters:
-      scanOnlyInScope: true
-      maxAlertsPerRule: 10
-  - type: spider
-    parameters:
-      context: target
-      maxDuration: {spider_minutes}{ajax_job}
-  - type: passiveScan-wait
-    parameters:
-      maxDuration: 5
-  - type: activeScan
-    parameters:
-      context: target
-      maxScanDurationInMins: {max_scan_minutes}
-      maxRuleDurationInMins: {max(2, max_scan_minutes // 2)}
-    policyDefinition:
-      defaultStrength: medium
-      defaultThreshold: "off"
-      rules:
-{rule_lines}
-  - type: report
-    parameters:
-      template: traditional-json
-      reportDir: /zap/wrk
-      reportFile: {_REPORT_FILE}
-"""
+
+
+def build_full_plan(
+    target: str,
+    *,
+    ajax: bool = True,
+    spider_minutes: int = FULL_SPIDER_MINUTES,
+    ajax_minutes: int = FULL_AJAX_MINUTES,
+    max_scan_minutes: int = FULL_SCAN_MINUTES,
+    openapi_url: str | None = None,
+) -> str:
+    """YAML plan for the ZAP Automation Framework (all active rules, strictly in-scope)."""
+    return _build_automation_plan(
+        target,
+        ajax=ajax,
+        spider_minutes=spider_minutes,
+        ajax_minutes=ajax_minutes,
+        max_scan_minutes=max_scan_minutes,
+        default_strength="insane",
+        default_threshold="low",
+        rules=None,
+        max_rule_minutes=max(6, min(10, max_scan_minutes // 5)),
+        openapi_url=openapi_url,
+    )
 
 
 def _subprocess_no_window_kwargs() -> dict:

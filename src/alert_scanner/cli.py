@@ -19,6 +19,7 @@ from pathlib import Path
 from alert_scanner import catalog
 from alert_scanner.domain import Finding, Severity, Verdict
 from alert_scanner.known_vulnerabilities import KNOWN_APPS, Coverage
+from alert_scanner.passive_audit import audit_target, merge_findings
 from alert_scanner.report_html import write_html_report
 from alert_scanner.risk_rules import Assessment, assess
 from alert_scanner.scanner import ScanError, ScanMode, run_zap_scan
@@ -138,7 +139,10 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
     target = args.scan or args.target or guess_target(report)
     scope_note = _scope_note(foreign_sites(report, target))
     classifier = _classifier(args, console)
-    assessment = assess(parse_report(report, target), classifier)
+    raw_findings = parse_report(report, target)
+    if args.scan:
+        raw_findings = merge_findings(raw_findings, audit_target(target))
+    assessment = assess(raw_findings, classifier)
 
     print_assessment(console, target, assessment, show_filtered=args.show_filtered,
                      scope_note=scope_note)

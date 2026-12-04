@@ -673,8 +673,24 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
   background:var(--bar);
   border:1px solid var(--glass-border);
   box-shadow:inset 0 1px 0 var(--glass-highlight);
-  transition:transform .14s,filter .14s;min-height:14px;
-  position:relative;
+  transition:transform .16s cubic-bezier(.22,1,.36,1),filter .16s ease;min-height:14px;
+  position:relative;overflow:hidden;
+  transform-origin:bottom center;
+  animation:barGrow .68s cubic-bezier(.22,1,.36,1) var(--bar-delay,0ms) backwards;
+}
+.bar-stick::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 55%);
+  pointer-events:none;
+}
+@keyframes barGrow{
+  0%{transform:scaleY(0);opacity:.25}
+  70%{opacity:1}
+  100%{transform:scaleY(1);opacity:1}
+}
+@keyframes barNumFade{
+  0%{transform:translateY(6px);opacity:0}
+  100%{transform:translateY(0);opacity:1}
 }
 .bar-col:hover .bar-stick{transform:translateY(-3px);filter:brightness(1.08)}
 .bar-col.active .bar-stick{
@@ -685,7 +701,10 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
   background:linear-gradient(180deg,#4ade80 0%,#1fa049 100%);
   box-shadow:0 8px 18px rgba(31,160,73,.3),inset 0 1px 0 rgba(255,255,255,.45);
 }
-.bar-num{font-size:12px;font-weight:700;color:var(--fg);line-height:1.2;flex:none}
+.bar-num{
+  font-size:12px;font-weight:700;color:var(--fg);line-height:1.2;flex:none;
+  animation:barNumFade .45s ease var(--bar-delay,0ms) backwards;
+}
 .bar-lbl{
   font-size:11.5px;font-weight:500;line-height:1.3;color:var(--muted-strong);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:none;
@@ -1264,9 +1283,16 @@ html[data-theme="dark"] .lab{--lab-accent:#5b8cff;--lab-accent-soft:rgba(91,140,
 .conf-head .kv-k{white-space:normal;flex:1 1 auto;min-width:0;overflow-wrap:break-word}
 .conf-val{font-weight:700;color:var(--fg);font-size:13px;text-transform:capitalize;flex:none}
 .conf-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.conf-meter i{display:block;height:6px;border-radius:999px;background:var(--glass-border-soft)}
-.conf-meter i.on{background:#2e5bff}
+.conf-meter i{display:block;height:6px;border-radius:999px;background:var(--glass-border-soft);transform-origin:left center}
+.conf-meter i.on{background:#2e5bff;animation:meterFill .42s cubic-bezier(.22,1,.36,1) var(--m-delay,0ms) backwards}
 html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
+@keyframes meterFill{
+  0%{transform:scaleX(0);opacity:.3}
+  100%{transform:scaleX(1);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .bar-stick,.bar-num,.conf-meter i.on{animation:none!important}
+}
 
 .impacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .impact-pill{
@@ -1784,7 +1810,7 @@ function confidenceHtml(f){
   const level=CONF_LEVEL[f.confidence]||2;
   return `<div class="conf-block">
     <div class="conf-head"><span class="kv-k">Pewność wykrycia</span><span class="conf-val">${esc(f.confidence)}</span></div>
-    <div class="conf-meter">${[1,2,3,4].map(k=>`<i class="${k<=level?"on":""}"></i>`).join("")}</div>
+    <div class="conf-meter">${[1,2,3,4].map(k=>`<i class="${k<=level?"on":""}" style="--m-delay:${(k-1)*75}ms"></i>`).join("")}</div>
   </div>`;
 }
 
@@ -2413,10 +2439,23 @@ function openNewScan(prefillUrl=""){
   setTimeout(()=>{const inp=$("#url");if(inp){inp.focus();if(prefillUrl)inp.select()}},30);
 }
 
+function fmtElapsed(sec){
+  const s=Math.max(0,Math.floor(sec||0));
+  const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), r=s%60;
+  const pad=n=>String(n).padStart(2,"0");
+  return h>0?`${h}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`;
+}
+function liveScanMetrics(j){
+  const elapsedSec=typeof j.elapsed_sec==="number"
+    ? j.elapsed_sec
+    : (j.started_ts?Math.max(0,Math.floor(Date.now()/1000-j.started_ts)):0);
+  return {elapsed:fmtElapsed(elapsedSec)};
+}
 function liveBannerTextHtml(j){
   const modeName=(MODE_META[j.mode]||MODE_META.baseline).short;
+  const {elapsed}=liveScanMetrics(j);
   const st=j.status?` — ${esc(j.status)}`:"";
-  return `Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName})${st} Możesz swobodnie przeglądać inne zakładki — wyniki pojawią się automatycznie.`;
+  return `Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName}) · <b>${elapsed}</b>${st} Możesz swobodnie przeglądać inne zakładki — wyniki pojawią się automatycznie.`;
 }
 function liveBannerHtml(j){
   const stopping=!!j.cancelling;
@@ -2615,17 +2654,18 @@ function updateIsland(){
     const modeName=(MODE_META[liveJob.mode]||MODE_META.baseline).short;
     const subText=liveJob.status||modeName;
     const stopping=!!liveJob.cancelling;
+    const {elapsed}=liveScanMetrics(liveJob);
     if(pulse)pulse.className="pulse-dot busy";
     if(agentTxt)agentTxt.textContent=stopping?"Przerywanie…":"Trwa skanowanie";
     if(stopBtn){stopBtn.style.display="inline-flex";stopBtn.disabled=stopping}
     if(stopLbl)stopLbl.textContent=stopping?"Przerywanie…":"Przerwij";
     island.style.display="";
     island.classList.add("scanning");
-    island.title=`Skanowanie w toku: ${cleanHost(liveJob.target)} — ${subText}`;
+    island.title=`Skanowanie w toku: ${cleanHost(liveJob.target)} (${elapsed}) — ${subText}`;
     const nextIsland=`
       <span class="di-dot blue"></span>
       <span class="di-main">Sprawdzam ${esc(cleanHost(liveJob.target))}</span>
-      <span class="di-tag blue">${stopping?"Przerywanie":"W toku"}</span>
+      <span class="di-tag blue">${stopping?"Przerywanie":elapsed}</span>
       <span class="di-sep">·</span>
       <span class="di-sub">${esc(subText)}</span>`;
     if(island.dataset.lastHtml!==nextIsland){
@@ -2860,10 +2900,10 @@ function renderDash(v){
   const recentHist=hist.slice(-6);
   const maxH=Math.max(1,...recentHist.map(x=>x.real));
   const barsHtml=recentHist.length
-    ? recentHist.map(x=>{
+    ? recentHist.map((x,idx)=>{
         const isAct=x.id===current.id;
         const hPct=Math.max(16,Math.round((x.real/maxH)*100));
-        return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń">
+        return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" style="--bar-delay:${idx*65}ms" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń">
           <span class="bar-num">${x.real}</span>
           <div class="bar-track"><div class="bar-stick" style="height:${hPct}%"></div></div>
           <span class="bar-lbl">${esc(barLabel(x,recentHist))}</span>
@@ -2873,10 +2913,10 @@ function renderDash(v){
 
   v.innerHTML=`${olderScanBanner()}
     <div class="glass hero-glass">
-      <div class="score-ring" style="background:conic-gradient(${health.color} ${health.score}%, rgba(148,163,184,.22) 0)">
+      <div class="score-ring" id="dash-score-ring" style="background:conic-gradient(${health.color} 0%, rgba(148,163,184,.22) 0)">
         <div class="score-inner">
           <div class="score-grade">${health.grade}</div>
-          <div class="score-pts">${health.score}/100 pkt</div>
+          <div class="score-pts" id="dash-score-pts">0/100 pkt</div>
         </div>
       </div>
 
@@ -2963,6 +3003,27 @@ function renderDash(v){
         </div>
       </div>
     </div>`;
+  animateScoreRing(health.score,health.color);
+}
+function animateScoreRing(target,color){
+  const ring=$("#dash-score-ring"), pts=$("#dash-score-pts");
+  if(!ring||!pts)return;
+  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced||target<=0){
+    ring.style.background=`conic-gradient(${color} ${target}%, rgba(148,163,184,.22) 0)`;
+    pts.textContent=`${target}/100 pkt`;
+    return;
+  }
+  const start=performance.now(), dur=760;
+  function step(now){
+    const t=Math.min(1,(now-start)/dur);
+    const ease=1-Math.pow(1-t,3);
+    const val=target*ease;
+    ring.style.background=`conic-gradient(${color} ${val.toFixed(1)}%, rgba(148,163,184,.22) 0)`;
+    pts.textContent=`${Math.round(val)}/100 pkt`;
+    if(t<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
 
 /* ======================================================

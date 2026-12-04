@@ -10,17 +10,26 @@ wyniki trafiają do tej samej bazy SQLite co z linii poleceń.
 from __future__ import annotations
 import argparse
 import json
+import math
 import re
 import subprocess
 import threading
+import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from alert_scanner import catalog, pl_texts, report_html, report_pdf
 from alert_scanner.domain import Confidence, Finding, Instance, Severity, Verdict
+from alert_scanner.passive_audit import audit_target, merge_findings
 from alert_scanner.risk_rules import Assessment, assess, classify_with_reason
 from alert_scanner.scanner import (
+    FOCUSED_AJAX_MINUTES,
+    FOCUSED_SCAN_MINUTES,
+    FOCUSED_SPIDER_MINUTES,
+    FULL_AJAX_MINUTES,
+    FULL_SCAN_MINUTES,
+    FULL_SPIDER_MINUTES,
     ZAP_IMAGE,
     ScanCancelled,
     ScanError,
@@ -71,6 +80,34 @@ def normalize_address(raw: str) -> str:
     return text
 
 
+def _stage_meta(text: str, mode: ScanMode) -> tuple[int, int, int, int, int | None]:
+    """Return (step, total_steps, pct_floor, pct_ceil, explicit_stage_pct) for a status message."""
+    low = (text or "").lower()
+    m_pct = re.search(r"\((\d{1,3})%\)", text or "")
+    explicit = min(100, int(m_pct.group(1))) if m_pct else None
+
+    if mode is ScanMode.BASELINE:
+        total = 4
+        if any(k in low for k in ("generowanie raportu", "dodatkowa analiza", "klasyfikacja", "zapisywanie")):
+            return 4, total, 85, 99, explicit
+        if any(k in low for k in ("analiza odpowiedzi", "analiza nagłówków", "zbieranie wykrytych")):
+            return 3, total, 62, 85, explicit
+        if any(k in low for k in ("szukanie podstron", "znaleziono ", "dynamicznych zakładek", "zakładek ajax", "zakończono szukanie", "zakończono sprawdzanie")):
+            return 2, total, 18, 62, explicit
+        return 1, total, 4, 18, explicit
+
+    total = 5
+    if any(k in low for k in ("generowanie raportu", "dodatkowa analiza", "klasyfikacja", "zapisywanie")):
+        return 5, total, 90, 99, explicit
+    if any(k in low for k in ("testowanie", "podatności", "sql", "xss", "plików serwera", "przekierowań", "formularzy i sesji", "kończenie testów")):
+        return 4, total, 42, 90, explicit
+    if any(k in low for k in ("analiza odpowiedzi", "analiza nagłówków", "zbieranie wykrytych")):
+        return 3, total, 32, 42, explicit
+    if any(k in low for k in ("szukanie podstron", "znaleziono ", "dynamicznych zakładek", "zakładek ajax", "zakończono szukanie", "zakończono sprawdzanie")):
+        return 2, total, 12, 32, explicit
+    return 1, total, 3, 12, explicit
+
+
 class ScanJob:
     """Jeden skan naraz. Stan jest czytany przez przeglądarkę co sekundę."""
 
@@ -81,10 +118,31 @@ class ScanJob:
         self._state: dict = {"state": "idle"}
         self._cancel_event: threading.Event | None = None
         self._run_id = 0
+        self._mode: ScanMode = ScanMode.BASELINE
+        self._started_ts: float = 0.0
+        self._stage_ts: float = 0.0
+        self._stage_budget_sec: float = 60.0
+        self._active_budget_sec: float = 900.0
+        self._pct_floor: int = 0
+        self._pct_ceil: int = 10
+        self._max_progress: int = 0
 
     def snapshot(self) -> dict:
         with self._lock:
-            return dict(self._state)
+            snap = dict(self._state)
+            if snap.get("state") == "running" and self._started_ts > 0:
+                now = time.time()
+                elapsed = max(0, int(now - self._started_ts))
+                stage_elapsed = max(0.0, now - self._stage_ts)
+                tau = max(20.0, self._stage_budget_sec * 0.45)
+                frac = 1.0 - math.exp(-stage_elapsed / tau)
+                span = max(1, self._pct_ceil - self._pct_floor)
+                est = self._pct_floor + int(span * 0.94 * frac)
+                progress = min(99, max(self._max_progress, est))
+                self._max_progress = progress
+                snap["elapsed_sec"] = elapsed
+                snap["progress"] = progress
+            return snap
 
     def start(
         self,
@@ -102,8 +160,37 @@ class ScanJob:
             run_id = self._run_id
             cancel_event = threading.Event()
             self._cancel_event = cancel_event
-            self._state = {"state": "running", "target": target, "mode": mode.value,
-                           "started": datetime.now().isoformat(timespec="seconds"), "cancelling": False}
+            self._mode = mode
+            now = time.time()
+            self._started_ts = now
+            self._stage_ts = now
+            total_steps = 4 if mode is ScanMode.BASELINE else 5
+            if mode is ScanMode.BASELINE:
+                expected_min = (spider_minutes or 2) + (2 if ajax else 1)
+                self._active_budget_sec = 90.0
+            elif mode is ScanMode.FOCUSED:
+                expected_min = (spider_minutes or FOCUSED_SPIDER_MINUTES) + (FOCUSED_AJAX_MINUTES if ajax else 0) + (max_scan_minutes or FOCUSED_SCAN_MINUTES)
+                self._active_budget_sec = float((max_scan_minutes or FOCUSED_SCAN_MINUTES) * 60)
+            else:
+                expected_min = (spider_minutes or FULL_SPIDER_MINUTES) + (FULL_AJAX_MINUTES if ajax else 0) + (max_scan_minutes or FULL_SCAN_MINUTES)
+                self._active_budget_sec = float((max_scan_minutes or FULL_SCAN_MINUTES) * 60)
+            self._stage_budget_sec = 30.0
+            self._pct_floor = 3
+            self._pct_ceil = 12
+            self._max_progress = 3
+            self._state = {
+                "state": "running",
+                "target": target,
+                "mode": mode.value,
+                "started": datetime.now().isoformat(timespec="seconds"),
+                "started_ts": int(now),
+                "expected_sec": int(expected_min * 60),
+                "step": 1,
+                "total_steps": total_steps,
+                "progress": 3,
+                "elapsed_sec": 0,
+                "cancelling": False,
+            }
         threading.Thread(
             target=self._run,
             args=(run_id, cancel_event, target, mode, ajax, spider_minutes, max_scan_minutes),
@@ -126,7 +213,30 @@ class ScanJob:
     def _set_status(self, run_id: int, text: str) -> None:
         with self._lock:
             if self._run_id == run_id and self._state.get("state") == "running" and not self._state.get("cancelling"):
+                step, total_steps, floor, ceil, explicit = _stage_meta(text, self._mode)
+                prev_step = self._state.get("step", 1)
+                if step >= prev_step:
+                    if step > prev_step:
+                        self._stage_ts = time.time()
+                    self._state["step"] = step
+                    self._state["total_steps"] = total_steps
+                    self._pct_floor = floor
+                    self._pct_ceil = ceil
+                    if step == 4 and total_steps == 5:
+                        self._stage_budget_sec = self._active_budget_sec
+                    elif step == 2:
+                        self._stage_budget_sec = 180.0
+                    elif step == total_steps:
+                        self._stage_budget_sec = 15.0
+                    else:
+                        self._stage_budget_sec = 45.0
+                    if explicit is not None:
+                        computed = floor + int((ceil - floor) * (explicit / 100.0))
+                        self._max_progress = min(99, max(self._max_progress, computed))
+                    else:
+                        self._max_progress = min(99, max(self._max_progress, floor))
                 self._state["status"] = text
+                self._state["progress"] = self._max_progress
 
     def _run(
         self,
@@ -153,8 +263,13 @@ class ScanJob:
             )
             if cancel_event.is_set():
                 raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+            self._set_status(run_id, "Dodatkowa analiza konfiguracji i ujawnionych zasobów…")
+            zap_findings = parse_report(load_report(report_path), target)
+            audit_findings = audit_target(target)
+            if cancel_event.is_set():
+                raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
             self._set_status(run_id, "Klasyfikacja zagrożeń i odfiltrowywanie szumu…")
-            assessment = assess(parse_report(load_report(report_path), target))
+            assessment = assess(merge_findings(zap_findings, audit_findings))
             if cancel_event.is_set():
                 raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
             self._set_status(run_id, "Zapisywanie wyników skanu…")

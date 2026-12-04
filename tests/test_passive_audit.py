@@ -1,0 +1,100 @@
+"""Unit tests for the read-only passive exposure auditor (no network required)."""
+
+from alert_scanner import passive_audit
+from alert_scanner.domain import Confidence, Finding, Location, Severity
+from alert_scanner.passive_audit import _HttpResponse, audit_target, merge_findings
+
+
+def _resp(url, status=200, ct="text/html; charset=utf-8", body="", headers=None, set_cookies=(), final_url=None):
+    return _HttpResponse(
+        url=url,
+        final_url=final_url or url,
+        status=status,
+        content_type=ct,
+        body=body,
+        headers=headers or {},
+        set_cookies=set_cookies,
+    )
+
+
+def test_passive_audit_detects_exposures_and_suppresses_spa_fallback(monkeypatch):
+    spa_html = "<!doctype html><html><head><title>App</title></head><body><app-root></app-root></body></html>"
+    responses = {
+        "http://127.0.0.1:3000/__inzynier_nonexistent_path_check__": _resp(
+            "http://127.0.0.1:3000/__inzynier_nonexistent_path_check__", body=spa_html
+        ),
+        "http://127.0.0.1:3000/metrics": _resp(
+            "http://127.0.0.1:3000/metrics",
+            ct="text/plain; version=0.0.4",
+            body="# HELP http_requests_total Total HTTP requests\n# TYPE http_requests_total counter\n",
+        ),
+        "http://127.0.0.1:3000/ftp": _resp(
+            "http://127.0.0.1:3000/ftp",
+            body='<title>listing directory /ftp</title><ul id="files"><a href="ftp/secret.bak">secret.bak</a></ul>',
+        ),
+        "http://127.0.0.1:3000/api-docs": _resp(
+            "http://127.0.0.1:3000/api-docs",
+            body="<html><div id='swagger-ui'></div></html>",
+        ),
+        "http://127.0.0.1:3000/robots.txt": _resp(
+            "http://127.0.0.1:3000/robots.txt",
+            ct="text/plain",
+            body="User-agent: *\nDisallow: /ftp\nDisallow: /fake-spa-route\n",
+        ),
+        "http://127.0.0.1:3000/fake-spa-route": _resp(
+            "http://127.0.0.1:3000/fake-spa-route", body=spa_html
+        ),
+    }
+
+    monkeypatch.setattr(passive_audit, "_fetch", lambda url, **kw: responses.get(url))
+    found = audit_target("http://host.docker.internal:3000")
+    by_id = {f.rule_id: f for f in found}
+
+    assert set(by_id) == {"INZ-001", "INZ-002", "INZ-004", "INZ-007"}
+    assert by_id["INZ-002"].severity is Severity.HIGH
+    assert by_id["INZ-001"].location.uri == "http://host.docker.internal:3000/metrics"
+    assert [i.location.uri for i in by_id["INZ-007"].instances] == ["http://host.docker.internal:3000/ftp"]
+
+
+def test_passive_audit_detects_wordpress_transport_cookie_and_db_admin(monkeypatch):
+    responses = {
+        "http://example.test/": _resp(
+            "http://example.test/",
+            body="<html><body>WordPress site</body></html>",
+            set_cookies=("PHPSESSID=abc123; path=/",),
+        ),
+        "http://example.test/wp-json/wp/v2/users": _resp(
+            "http://example.test/wp-json/wp/v2/users",
+            ct="application/json",
+            body='[{"id": 1, "slug": "admin"}]',
+        ),
+        "http://example.test/xmlrpc.php": _resp(
+            "http://example.test/xmlrpc.php",
+            status=405,
+            ct="text/plain",
+            body="XML-RPC server accepts POST requests only.",
+        ),
+        "http://example.test/wp-content/debug.log": _resp(
+            "http://example.test/wp-content/debug.log",
+            ct="text/plain",
+            body="[04-Dec-2026] PHP Warning: Undefined array key in /var/www/html/wp-content/themes/x.php",
+        ),
+        "http://example.test/phpmyadmin/": _resp(
+            "http://example.test/phpmyadmin/",
+            body="<html><title>phpMyAdmin</title><form></form></html>",
+        ),
+    }
+
+    monkeypatch.setattr(passive_audit, "_fetch", lambda url, **kw: responses.get(url))
+    found = audit_target("http://example.test")
+    by_id = {f.rule_id: f for f in found}
+
+    assert {"INZ-010", "INZ-011", "INZ-012", "INZ-013", "INZ-014", "INZ-015"}.issubset(by_id)
+    assert by_id["INZ-014"].location.param == "PHPSESSID"
+
+
+def test_merge_findings_deduplicates_by_rule_and_uri():
+    f1 = Finding("INZ-001", "Metrics", Severity.MEDIUM, Confidence.HIGH, Location("http://t/metrics", "GET"))
+    f2 = Finding("40018", "SQLi", Severity.HIGH, Confidence.MEDIUM, Location("http://t/search", "GET"))
+    merged = merge_findings([f2, f1], [f1])
+    assert len(merged) == 2
