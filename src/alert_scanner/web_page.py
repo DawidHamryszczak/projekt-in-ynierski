@@ -1,4 +1,4 @@
-"""Strona panelu WWW dla aplikacji AgentGuard w stylu iOS Liquid Glass.
+"""Strona panelu WWW dla aplikacji INŻYNIER w stylu iOS Liquid Glass.
 
 Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych
 z wykorzystaniem architektury wieloagentowej.
@@ -9,7 +9,12 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentGuard — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</title>
+<title>INŻYNIER</title>
+<link id="tab-favicon-ico" rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link id="tab-favicon" rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=3">
+<link rel="shortcut icon" type="image/png" href="/favicon.png?v=3">
+<link rel="apple-touch-icon" sizes="64x64" href="/apple-touch-icon.png?v=3">
+<link rel="mask-icon" href="/favicon.svg?v=3" color="#3d4c68">
 <style>
 :root{
   --fg:#0f172a;
@@ -49,6 +54,13 @@ PAGE = r"""<!doctype html>
   --bar:rgba(100,116,139,.20);
   --dot:rgba(15,23,42,.14);
   --ring-center:rgba(255,255,255,.86);
+  --control-bg:rgba(238,243,252,.72);
+  --control-bg-hover:rgba(230,238,250,.94);
+  --control-input-bg:rgba(255,255,255,.96);
+  --control-border:rgba(15,23,42,.15);
+  --control-border-strong:rgba(15,23,42,.24);
+  --inner-card-bg:rgba(241,245,252,.64);
+  --inner-card-hover:rgba(234,241,252,.92);
 }
 html[data-theme="dark"]{
   color-scheme:dark;
@@ -89,6 +101,13 @@ html[data-theme="dark"]{
   --bar:rgba(203,213,225,.18);
   --dot:rgba(255,255,255,.18);
   --ring-center:rgba(18,25,41,.9);
+  --control-bg:rgba(255,255,255,.06);
+  --control-bg-hover:rgba(255,255,255,.11);
+  --control-input-bg:rgba(26,34,54,.68);
+  --control-border:rgba(255,255,255,.15);
+  --control-border-strong:rgba(255,255,255,.24);
+  --inner-card-bg:rgba(255,255,255,.06);
+  --inner-card-hover:rgba(255,255,255,.11);
 }
 
 *{box-sizing:border-box}
@@ -158,12 +177,23 @@ html[data-theme="dark"] .titlebar{background:rgba(255,255,255,.03)}
 .tb-agent-pill{
   display:inline-flex;align-items:center;gap:7px;
   padding:5px 12px;border-radius:999px;
-  background:var(--glass-subtle);
-  border:1px solid var(--glass-border);
+  background:var(--control-bg);
+  border:1px solid var(--control-border);
   box-shadow:inset 0 1px 0 var(--glass-highlight);
   font-size:11.5px;font-weight:600;color:var(--muted-strong);
   white-space:nowrap;
 }
+.tb-stop-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 11px;border-radius:999px;
+  background:var(--red-bg);color:var(--red-text);
+  border:1px solid var(--red-line);
+  font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;
+  white-space:nowrap;transition:background .14s,transform .12s,opacity .14s;
+}
+.tb-stop-btn:hover{background:rgba(255,59,48,.22);transform:translateY(-1px)}
+.tb-stop-btn:disabled{opacity:.55;cursor:default;transform:none}
+.tb-stop-btn svg{width:11px;height:11px;flex:none}
 .pulse-dot{
   width:7px;height:7px;border-radius:50%;
   background:var(--green);
@@ -186,52 +216,95 @@ html[data-theme="dark"] .titlebar{background:rgba(255,255,255,.03)}
   100%{box-shadow:0 0 0 0 rgba(148,176,220,0)}
 }
 
-/* iPhone Dynamic Island */
+/* iPhone Dynamic Island (jasne szkło w trybie jasnym, ciemne szkło w trybie ciemnym) */
 .dynamic-island{
+  position:relative;
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   padding:7px 18px;
   border-radius:999px;
-  background:linear-gradient(180deg,rgba(22,28,42,.92) 0%,rgba(10,13,22,.96) 100%);
-  color:#f8fafc;
-  border:1px solid rgba(255,255,255,.22);
-  box-shadow:0 10px 26px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.2);
+  background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(244,248,255,.80) 100%);
+  backdrop-filter:blur(22px) saturate(190%);
+  -webkit-backdrop-filter:blur(22px) saturate(190%);
+  color:#0f172a;
+  border:1px solid rgba(15,23,42,.12);
+  box-shadow:0 8px 22px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05),inset 0 1px 0 rgba(255,255,255,.98);
   font-size:12.5px;font-weight:600;letter-spacing:.005em;
   cursor:pointer;
-  transition:transform .2s cubic-bezier(.22,1,.36,1),padding .2s,box-shadow .2s;
-  max-width:520px;min-width:0;overflow:hidden;
-}
-html[data-theme="dark"] .dynamic-island{
-  background:linear-gradient(180deg,rgba(16,22,38,.94) 0%,rgba(5,8,16,.98) 100%);
-  border-color:rgba(255,255,255,.18);
-  box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+  transition:transform .2s cubic-bezier(.22,1,.36,1),padding .2s,box-shadow .2s,background .2s;
+  max-width:620px;min-width:0;overflow:hidden;
 }
 .dynamic-island:hover{
   transform:scale(1.03);
   padding:7px 22px;
-  box-shadow:0 14px 32px rgba(15,23,42,.28),inset 0 1px 0 rgba(255,255,255,.28);
+  background:linear-gradient(180deg,rgba(255,255,255,.94) 0%,rgba(246,249,255,.86) 100%);
+  box-shadow:0 12px 28px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.06),inset 0 1px 0 #fff;
+}
+html[data-theme="dark"] .dynamic-island{
+  background:linear-gradient(180deg,rgba(16,22,38,.94) 0%,rgba(5,8,16,.98) 100%);
+  color:#f8fafc;
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+}
+html[data-theme="dark"] .dynamic-island:hover{
+  background:linear-gradient(180deg,rgba(22,30,50,.96) 0%,rgba(8,12,24,.98) 100%);
+  box-shadow:0 14px 34px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.24);
 }
 .di-dot{width:8px;height:8px;border-radius:50%;flex:none}
-.di-dot.ok{background:#34c759;box-shadow:0 0 10px #34c759}
-.di-dot.warn{background:#ff9f0a;box-shadow:0 0 10px #ff9f0a}
-.di-dot.bad{background:#ff453a;box-shadow:0 0 10px #ff453a}
-.di-dot.blue{background:#cbd5e1;box-shadow:0 0 10px rgba(203,213,225,.75)}
+.di-dot.ok{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.45)}
+.di-dot.warn{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.45)}
+.di-dot.bad{background:#ef4444;box-shadow:0 0 8px rgba(239,68,68,.45)}
+.di-dot.blue{background:#2e5bff;box-shadow:0 0 8px rgba(46,91,255,.45)}
+html[data-theme="dark"] .di-dot.ok{background:#34c759;box-shadow:0 0 10px #34c759}
+html[data-theme="dark"] .di-dot.warn{background:#ff9f0a;box-shadow:0 0 10px #ff9f0a}
+html[data-theme="dark"] .di-dot.bad{background:#ff453a;box-shadow:0 0 10px #ff453a}
+html[data-theme="dark"] .di-dot.blue{background:#cbd5e1;box-shadow:0 0 10px rgba(203,213,225,.75)}
 .di-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .di-tag{
   padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;
-  background:rgba(255,255,255,.14);color:#e2e8f0;white-space:nowrap;flex:none;
+  background:rgba(15,23,42,.06);color:#334155;white-space:nowrap;flex:none;
 }
-.di-tag.ok{background:rgba(52,199,89,.24);color:#86efac}
-.di-tag.warn{background:rgba(255,159,10,.24);color:#fcd34d}
-.di-tag.bad{background:rgba(255,69,58,.26);color:#fca5a5}
-.di-tag.blue{background:rgba(226,232,240,.16);color:#e2e8f0}
-.di-sep{opacity:.35;flex:none}
-.di-sub{font-size:11.5px;color:rgba(226,232,240,.74);white-space:nowrap;flex:none}
+.di-tag.ok{background:var(--green-bg);color:var(--green-text)}
+.di-tag.warn{background:var(--orange-bg);color:var(--orange-text)}
+.di-tag.bad{background:var(--red-bg);color:var(--red-text)}
+.di-tag.blue{background:rgba(46,91,255,.11);color:#234ce6}
+html[data-theme="dark"] .di-tag{background:rgba(255,255,255,.14);color:#e2e8f0}
+html[data-theme="dark"] .di-tag.ok{background:rgba(52,199,89,.24);color:#86efac}
+html[data-theme="dark"] .di-tag.warn{background:rgba(255,159,10,.24);color:#fcd34d}
+html[data-theme="dark"] .di-tag.bad{background:rgba(255,69,58,.26);color:#fca5a5}
+html[data-theme="dark"] .di-tag.blue{background:rgba(226,232,240,.16);color:#e2e8f0}
+.di-sep{color:var(--muted);opacity:.55;flex:none}
+.di-sub{font-size:11.5px;color:var(--muted-strong);white-space:nowrap;flex:none}
+html[data-theme="dark"] .di-sep{color:#e2e8f0;opacity:.35}
+html[data-theme="dark"] .di-sub{color:rgba(226,232,240,.74)}
+.dynamic-island.scanning{
+  border-color:rgba(46,91,255,.38);
+  box-shadow:0 8px 24px rgba(46,91,255,.16),inset 0 1px 0 rgba(255,255,255,.95);
+}
+html[data-theme="dark"] .dynamic-island.scanning{
+  border-color:rgba(91,140,255,.48);
+  box-shadow:0 10px 28px rgba(46,91,255,.28),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.dynamic-island.scanning::after{
+  content:"";position:absolute;left:10px;right:10px;bottom:0;height:2.5px;border-radius:999px;
+  background:linear-gradient(90deg,transparent 0%,#2e5bff 45%,#60a5fa 55%,transparent 100%);
+  background-size:200% 100%;
+  animation:diBeam 1.6s ease-in-out infinite;
+  pointer-events:none;
+}
+html[data-theme="dark"] .dynamic-island.scanning::after{
+  background:linear-gradient(90deg,transparent 0%,#5b8cff 45%,#93c5fd 55%,transparent 100%);
+  background-size:200% 100%;
+}
+@keyframes diBeam{
+  0%{background-position:150% 0}
+  100%{background-position:-50% 0}
+}
 
 .tb-theme-btn{
   width:32px;height:32px;border-radius:50%;
   display:grid;place-items:center;cursor:pointer;
-  background:var(--glass-subtle);
-  border:1px solid var(--glass-border);
+  background:var(--control-bg);
+  border:1px solid var(--control-border);
   box-shadow:inset 0 1px 0 var(--glass-highlight);
   color:var(--fg);transition:transform .14s,background .14s;
   padding:0;
@@ -318,83 +391,98 @@ header{
 header h1{font-size:21px;font-weight:750;letter-spacing:-.025em;margin:0;color:var(--fg)}
 .sub{color:var(--muted-strong);font-size:12.5px;margin-top:3px;opacity:.88}
 .head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head-actions .btn{height:42px;padding:0 19px}
+.head-actions .btn.ghost{font-size:14.25px;font-weight:650}
+.head-actions .btn.ghost svg{width:15.5px;height:15.5px}
 
-/* Przyciski Liquid Glass */
+/* Przyciski (dopasowane do trybu jasnego i ciemnego) */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  background:linear-gradient(180deg,rgba(44,54,74,.92) 0%,rgba(22,30,46,.96) 100%);
-  color:#f8fafc;border:1px solid rgba(255,255,255,.22);
-  border-radius:999px;padding:10px 19px;
+  background:#2e5bff;
+  color:#fff;border:1px solid #2e5bff;
+  border-radius:11px;padding:10px 19px;
   font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;
-  box-shadow:0 8px 22px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.28);
-  transition:transform .12s,box-shadow .15s,filter .15s,background .15s;
+  box-shadow:0 1px 2px rgba(15,23,42,.08);
+  transition:transform .12s,box-shadow .15s,background .15s,border-color .15s;
   white-space:nowrap;text-decoration:none;
 }
 .btn svg{width:15px;height:15px;flex:none}
-.btn:hover{filter:brightness(1.09);transform:translateY(-1px);box-shadow:0 11px 26px rgba(15,23,42,.24),inset 0 1px 0 rgba(255,255,255,.34)}
-.btn:active{transform:scale(.98)}
+.btn:hover{background:#234ce6;border-color:#234ce6;box-shadow:0 2px 6px rgba(46,91,255,.22)}
+.btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:.55;cursor:default;transform:none}
 html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del){
-  background:linear-gradient(180deg,rgba(232,240,255,.21) 0%,rgba(192,208,236,.12) 100%);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  color:#f8fafc;border:1px solid rgba(255,255,255,.26);
-  box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.34);
+  background:#3b6dff;
+  color:#fff;border:1px solid rgba(147,184,255,.28);
+  box-shadow:0 2px 8px rgba(0,0,0,.32);
 }
 html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del):hover{
-  background:linear-gradient(180deg,rgba(240,246,255,.29) 0%,rgba(204,218,244,.18) 100%);
-  filter:none;
-  box-shadow:0 12px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.42);
+  background:#4e7dff;border-color:rgba(167,199,255,.42);
+  box-shadow:0 4px 12px rgba(59,109,255,.28);
 }
 .btn.warn{
-  background:linear-gradient(180deg,#ff9f1a 0%,#e06800 100%);
-  box-shadow:0 8px 22px rgba(238,131,34,.32),inset 0 1px 0 rgba(255,255,255,.38);
+  background:#e0640f;border-color:#e0640f;color:#fff;
+  box-shadow:0 1px 2px rgba(15,23,42,.08);
 }
+.btn.warn:hover{background:#c8570b;border-color:#c8570b;box-shadow:0 2px 6px rgba(224,100,15,.22)}
+html[data-theme="dark"] .btn.warn{background:#e56b16;border-color:rgba(255,186,128,.28);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+html[data-theme="dark"] .btn.warn:hover{background:#f07a24;border-color:rgba(255,196,144,.42)}
 .btn.danger{
-  background:linear-gradient(180deg,#ff5247 0%,#d9221d 100%);
-  box-shadow:0 8px 22px rgba(224,45,48,.34),inset 0 1px 0 rgba(255,255,255,.38);
+  background:#d93a3f;border-color:#d93a3f;color:#fff;
+  box-shadow:0 1px 2px rgba(15,23,42,.08);
 }
+.btn.danger:hover{background:#c22f34;border-color:#c22f34;box-shadow:0 2px 6px rgba(217,58,63,.22)}
+html[data-theme="dark"] .btn.danger{background:#e04348;border-color:rgba(255,148,152,.28);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+html[data-theme="dark"] .btn.danger:hover{background:#eb555a;border-color:rgba(255,166,170,.42)}
 .btn.ghost{
-  background:var(--glass-card);
+  background:rgba(255,255,255,.88);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  color:var(--fg);border:1px solid var(--glass-border);
-  box-shadow:0 4px 14px rgba(15,23,42,.06),inset 0 1px 0 var(--glass-highlight);
-  font-weight:550;
+  color:#0f172a;border:1px solid #d5dbe6;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
-.btn.ghost:hover{background:var(--glass-hover);box-shadow:0 8px 18px rgba(15,23,42,.09),inset 0 1px 0 var(--glass-highlight)}
-.btn.sm{padding:6px 14px;font-size:12.5px}
+.btn.ghost:hover{background:rgba(248,250,252,.98);border-color:#b8c2d4;box-shadow:0 2px 5px rgba(15,23,42,.06)}
+html[data-theme="dark"] .btn.ghost{
+  background:rgba(255,255,255,.07);color:#f1f5f9;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 1px 2px rgba(0,0,0,.22);
+}
+html[data-theme="dark"] .btn.ghost:hover{
+  background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28);
+  box-shadow:0 2px 6px rgba(0,0,0,.28);
+}
+.btn.sm{padding:6px 14px;font-size:12.5px;border-radius:9px}
 .btn.del{
-  background:var(--red-bg);color:var(--red-text);
-  border:1px solid var(--red-line);border-radius:999px;
+  background:transparent;color:var(--red-text);
+  border:1px solid var(--red-line);border-radius:9px;
   padding:5px 13px;font-size:12px;font-weight:650;box-shadow:none;
 }
-.btn.del:hover{filter:brightness(.96);transform:translateY(-1px)}
+.btn.del:hover{background:var(--red-bg);border-color:var(--red-line)}
 .btn-wrap{
   white-space:normal;text-align:center;line-height:1.4;
-  padding:13px 22px;border-radius:15px;width:100%;max-width:100%;overflow-wrap:break-word;
+  padding:13px 22px;border-radius:12px;width:100%;max-width:100%;overflow-wrap:break-word;
 }
 
-/* Szklany dymek powiadomień (Liquid Glass Toast) */
+/* Szklany dymek powiadomień (Liquid Glass Toast — wyśrodkowany na dole, nigdy nie zasłania przycisków po prawej) */
 .msg{
-  position:fixed;right:24px;bottom:24px;z-index:9999;
-  max-width:min(420px,calc(100vw - 32px));
-  padding:13px 15px 13px 14px;border-radius:18px;
+  position:fixed;left:50%;bottom:20px;z-index:9999;
+  max-width:min(460px,calc(100vw - 32px));
+  padding:12px 14px;border-radius:18px;
   font-size:13px;line-height:1.45;font-weight:500;
   display:flex;align-items:center;gap:11px;
-  background:rgba(255,255,255,.82);color:var(--fg);
-  border:1px solid rgba(255,255,255,.88);
+  background:rgba(255,255,255,.88);color:var(--fg);
+  border:1px solid rgba(255,255,255,.92);
   backdrop-filter:blur(28px) saturate(195%);
   -webkit-backdrop-filter:blur(28px) saturate(195%);
   box-shadow:0 18px 44px rgba(15,23,42,.18),0 4px 12px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.95);
-  opacity:0;transform:translateY(16px) scale(.96);
+  opacity:0;transform:translate(-50%,16px) scale(.96);
   pointer-events:none;visibility:hidden;
   transition:opacity .26s ease,transform .3s cubic-bezier(.22,1,.36,1),visibility .26s;
 }
 html[data-theme="dark"] .msg{
-  background:rgba(24,33,54,.84);color:#f1f5f9;
+  background:rgba(24,33,54,.88);color:#f1f5f9;
   border-color:rgba(255,255,255,.20);
   box-shadow:0 22px 52px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);
 }
-.msg.show{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;visibility:visible}
+.msg.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;visibility:visible}
 .msg.ok{border-color:var(--green-line)}
 .msg.err{border-color:var(--red-line)}
 .msg.info{border-color:var(--glass-border)}
@@ -415,12 +503,19 @@ html[data-theme="dark"] .msg{
 .spin{
   display:inline-block;width:16px;height:16px;
   border:2px solid var(--blue-line);border-top-color:var(--blue);
-  border-radius:50%;animation:spin 1s linear infinite;flex:none;
+  border-radius:50%;animation:spin .85s linear infinite;flex:none;
+  will-change:transform;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* Główna przestrzeń treści */
-section#view{padding:8px 30px 32px;flex:1;min-width:0}
+section#view{padding:8px 30px 52px;flex:1;min-width:0}
+.scan-live-banner{
+  margin-bottom:16px;padding:13px 16px;border-radius:16px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;font-size:13px;line-height:1.45;
+  background:var(--blue-soft);border:1px solid var(--blue-line);color:var(--fg);
+}
+.scan-live-info{display:flex;align-items:center;gap:11px;flex:1 1 260px;min-width:0}
 
 /* Wspólna szklana powierzchnia (Glass Card) */
 .glass{
@@ -462,7 +557,7 @@ section#view{padding:8px 30px 32px;flex:1;min-width:0}
 .hero-kicker{
   display:inline-flex;align-items:center;gap:6px;
   padding:4px 11px;border-radius:999px;
-  background:var(--glass-subtle);border:1px solid var(--glass-border-soft);
+  background:var(--control-bg);border:1px solid var(--control-border);
   box-shadow:inset 0 1px 0 var(--glass-highlight);
   font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;
   color:var(--muted-strong);margin-bottom:8px;max-width:100%;overflow-wrap:anywhere;
@@ -473,7 +568,7 @@ section#view{padding:8px 30px 32px;flex:1;min-width:0}
 .hchip{
   display:inline-flex;align-items:center;gap:6px;
   padding:5px 12px;border-radius:999px;font-size:12px;font-weight:650;
-  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  background:var(--control-bg);border:1px solid var(--control-border);
   color:var(--fg);
 }
 .hchip.good{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
@@ -500,7 +595,8 @@ section#view{padding:8px 30px 32px;flex:1;min-width:0}
   transition:transform .16s,box-shadow .16s;overflow:hidden;
 }
 .agent-card.clickable{cursor:pointer}
-.agent-card.clickable:hover{transform:translateY(-2px)}
+.agent-card.clickable:hover{transform:translateY(-2px);border-color:rgba(46,91,255,.32)}
+html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255,.42)}
 .agent-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px}
 .agent-ico{
   width:38px;height:38px;border-radius:12px;
@@ -540,14 +636,14 @@ section#view{padding:8px 30px 32px;flex:1;min-width:0}
 }
 .pillar-tile{
   padding:14px 15px;border-radius:16px;
-  background:var(--glass-subtle);
-  border:1px solid var(--glass-border);
+  background:var(--inner-card-bg);
+  border:1px solid var(--control-border);
   box-shadow:inset 0 1px 0 var(--glass-highlight);
   cursor:pointer;
   transition:transform .14s,background .14s,border-color .14s;
   display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden;
 }
-.pillar-tile:hover{transform:translateY(-2px);background:var(--glass-hover);border-color:var(--blue)}
+.pillar-tile:hover{transform:translateY(-2px);background:var(--inner-card-hover);border-color:var(--blue)}
 .pillar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .pillar-name{font-size:13.5px;font-weight:700;color:var(--fg);line-height:1.3;overflow-wrap:break-word}
 .pillar-desc{font-size:12px;color:var(--muted-strong);line-height:1.35;overflow-wrap:break-word}
@@ -605,8 +701,8 @@ section#view{padding:8px 30px 32px;flex:1;min-width:0}
 .prog-head span{font-size:12.5px;font-weight:700;color:var(--green-text);white-space:nowrap}
 .prog-track{
   height:10px;border-radius:999px;
-  background:var(--glass-subtle);
-  border:1px solid var(--glass-border-soft);
+  background:var(--control-bg);
+  border:1px solid var(--control-border);
   overflow:hidden;
 }
 .prog-fill{
@@ -621,14 +717,14 @@ section#view{padding:8px 30px 32px;flex:1;min-width:0}
 }
 .filter-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .fpill{
-  border:1px solid var(--glass-border);
-  background:var(--glass-subtle);
+  border:1px solid var(--control-border);
+  background:var(--control-bg);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   color:var(--muted-strong);border-radius:999px;
   padding:6px 13px;font:inherit;font-size:12.5px;font-weight:550;cursor:pointer;
   transition:all .14s;
 }
-.fpill:hover{background:var(--glass-hover);color:var(--fg)}
+.fpill:hover{background:var(--control-bg-hover);border-color:var(--control-border-strong);color:var(--fg)}
 .fpill.on{
   background:var(--fg);color:var(--ring-center);border-color:var(--fg);font-weight:650;
 }
@@ -637,11 +733,15 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 
 .toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%}
 .search-box{
-  padding:8px 14px;border:1px solid var(--glass-border);border-radius:999px;
-  background:var(--glass-subtle);backdrop-filter:blur(14px);
+  padding:8px 14px;border:1.5px solid var(--control-border);border-radius:999px;
+  background:var(--control-input-bg);backdrop-filter:blur(14px);
   color:var(--fg);font:inherit;font-size:13px;outline:none;min-width:0;width:220px;max-width:100%;flex:1 1 180px;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.05);
+  transition:border-color .15s,box-shadow .15s;
 }
-.search-box:focus{border-color:var(--blue);background:var(--glass-card-solid)}
+.search-box:hover{border-color:var(--control-border-strong)}
+.search-box:focus{border-color:#2e5bff;box-shadow:0 0 0 3px rgba(46,91,255,.14)}
+html[data-theme="dark"] .search-box:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 
 /* Grupowanie wg podstrony */
 .group-header{
@@ -651,8 +751,8 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   padding:0 6px;
 }
 .group-header code{
-  font-size:12.5px;color:var(--fg);background:var(--glass-subtle);
-  padding:3px 10px;border-radius:999px;border:1px solid var(--glass-border);max-width:100%;
+  font-size:12.5px;color:var(--fg);background:var(--control-bg);
+  padding:3px 10px;border-radius:999px;border:1px solid var(--control-border);max-width:100%;
 }
 
 /* Szklana lista wierszy */
@@ -677,8 +777,8 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 
 .fix-check{
   width:24px;height:24px;border-radius:8px;
-  border:1.8px solid var(--glass-border-soft);
-  background:var(--glass-subtle);
+  border:1.8px solid var(--control-border-strong);
+  background:var(--control-input-bg);
   display:grid;place-items:center;cursor:pointer;flex:none;
   color:transparent;transition:all .15s;padding:0;
 }
@@ -722,6 +822,50 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .badge.medium{background:var(--orange-bg);color:var(--orange-text);border-color:var(--orange-line)}
 .badge.low{background:var(--yellow-bg);color:var(--yellow-text);border-color:var(--yellow-line)}
 .badge.ok{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
+.badge.noise{background:var(--control-bg);color:var(--muted-strong);border-color:var(--control-border)}
+.badge.fp{background:var(--green-bg);color:var(--green-text);border-color:var(--green-line)}
+.row.static{cursor:default}
+.row.static:hover{background:transparent}
+.group-head{
+  padding:11px 18px;font-size:12.5px;font-weight:700;color:var(--muted-strong);
+  background:var(--inner-card-bg);border-bottom:1px solid var(--glass-border-soft);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.group-head:not(:first-child){border-top:1px solid var(--glass-border-soft)}
+.group-head b{
+  padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
+  background:var(--control-input-bg);color:var(--fg);border:1px solid var(--control-border);
+}
+.older-scan{
+  display:flex;align-items:center;gap:11px;flex-wrap:wrap;
+  padding:12px 16px;margin-bottom:16px;border-radius:16px;
+  background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text);
+  font-size:13px;font-weight:550;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.older-scan svg{width:17px;height:17px;flex:none}
+.older-scan .btn{margin-left:auto}
+.filtered-intro{
+  display:flex;align-items:center;gap:18px;padding:18px 22px;margin-bottom:16px;
+}
+.filtered-intro .big{
+  font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1;
+  color:var(--green-text);flex:none;
+}
+.filtered-intro p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted-strong)}
+.alerts-summary{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px;
+}
+.as-item{
+  padding:18px 20px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  cursor:pointer;transition:transform .14s,border-color .14s;
+}
+.as-item:hover{transform:translateY(-2px);border-color:rgba(46,91,255,.32)}
+html[data-theme="dark"] .as-item:hover{border-color:rgba(91,140,255,.42)}
+.as-item b{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.as-item.bad b{color:var(--red-text)}
+.as-item.ok b{color:var(--green-text)}
+.as-item span{font-size:13px;font-weight:600;color:var(--muted-strong)}
 .chev{color:var(--muted);font-size:18px;line-height:1;transition:transform .12s;flex:none}
 .row:hover .chev{transform:translateX(3px);color:var(--fg)}
 
@@ -731,7 +875,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   max-width:780px;margin:20px auto 0;text-align:left;
 }
 .guide-step{
-  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  background:var(--inner-card-bg);border:1px solid var(--control-border);
   border-radius:16px;padding:16px;box-shadow:inset 0 1px 0 var(--glass-highlight);
 }
 .guide-step b{display:block;color:var(--fg);font-size:13.5px;margin:8px 0 4px}
@@ -754,27 +898,40 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .url-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .url-row input[type=text]{
   flex:1;min-width:0;width:100%;padding:12px 16px;
-  border:1px solid var(--glass-border);border-radius:14px;
-  background:var(--glass-card-solid);font:inherit;font-size:14px;outline:none;color:var(--fg);
-  box-shadow:inset 0 1px 2px rgba(15,23,42,.05);
+  border:1.5px solid var(--control-border);border-radius:14px;
+  background:var(--control-input-bg);font:inherit;font-size:14px;outline:none;color:var(--fg);
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.06);
+  transition:border-color .15s,box-shadow .15s;
 }
-.url-row input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.url-row input[type=text]:hover{border-color:var(--control-border-strong)}
+.url-row input[type=text]:focus{border-color:#2e5bff;box-shadow:0 0 0 3px rgba(46,91,255,.15)}
+html[data-theme="dark"] .url-row input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.url-row.invalid input[type=text]{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg)}
+.consent-box.invalid{border-color:var(--red);box-shadow:0 0 0 3px var(--red-bg)}
+.field-error{
+  display:none;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--red-text);
+}
+.field-error.show{display:block}
 
 .mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 .mode-card{
   display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
   width:100%;min-width:0;
-  background:var(--glass-subtle);
-  border:1.5px solid var(--glass-border);
+  background:var(--inner-card-bg);
+  border:1.5px solid var(--control-border);
   border-radius:16px;padding:15px 16px;cursor:pointer;
   transition:border-color .15s,background .15s,transform .12s,box-shadow .15s;
   text-align:left;overflow:hidden;
-  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  box-shadow:0 1px 2px rgba(15,23,42,.04),inset 0 1px 0 var(--glass-highlight);
 }
-.mode-card:hover{background:var(--glass-hover);transform:translateY(-1px)}
+.mode-card:hover{background:var(--inner-card-hover);border-color:var(--control-border-strong);transform:translateY(-1px)}
 .mode-card.on{
+  border-color:#2e5bff;background:rgba(46,91,255,.08);
+  box-shadow:0 8px 22px rgba(46,91,255,.12),inset 0 1px 0 var(--glass-highlight);
+}
+html[data-theme="dark"] .mode-card.on{
   border-color:var(--blue);background:var(--blue-soft);
-  box-shadow:0 10px 24px rgba(15,23,42,.12),inset 0 1px 0 var(--glass-highlight);
+  box-shadow:0 10px 24px rgba(15,23,42,.22),inset 0 1px 0 var(--glass-highlight);
 }
 .mode-card-top{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-width:0;margin-bottom:8px}
 .mode-card b{font-size:14px;font-weight:700;line-height:1.25;color:var(--fg);overflow-wrap:break-word}
@@ -802,8 +959,8 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .opts{display:none;width:100%;font-size:12.5px;color:var(--muted-strong);margin-top:10px}
 .opts.show{display:block}
 .consent-box{
-  margin-top:8px;padding:13px 15px;background:var(--glass-subtle);
-  border:1px solid var(--glass-border);border-radius:14px;
+  margin-top:8px;padding:13px 15px;background:var(--inner-card-bg);
+  border:1.5px solid var(--control-border);border-radius:14px;
 }
 .check-line{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:13px;line-height:1.45;color:var(--fg)}
 .check-line > span{min-width:0;overflow-wrap:break-word}
@@ -823,7 +980,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .active-tag{
   display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;
   font-size:11px;font-weight:650;color:var(--muted-strong);
-  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  background:var(--control-bg);border:1px solid var(--control-border);
   vertical-align:middle;
 }
 .crumb b{color:var(--fg);font-weight:650}
@@ -840,36 +997,252 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   display:grid;grid-template-columns:minmax(0,1.52fr) minmax(290px,1fr);gap:20px;align-items:stretch;
 }
 
-/* Czarny ekran — miejsce zarezerwowane na przyszłą animację */
-.anim-placeholder{
-  position:relative;border-radius:20px;min-height:290px;
-  background:radial-gradient(ellipse at 50% 42%,#17243b 0%,#0b101b 65%,#06090f 100%);
-  border:1px solid rgba(255,255,255,.16);
-  box-shadow:0 18px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);
-  overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
-  padding:20px 22px;user-select:none;
+/* Animowany schemat ataku + interaktywne laboratorium SQLi (z rxdevb:feat/panel-redesign) */
+.scene{
+  position:relative;border-radius:20px;min-height:300px;overflow:hidden;color:#e7ecf7;
+  background:
+    radial-gradient(600px 300px at 50% -20%,rgba(91,140,255,.28),transparent 70%),
+    linear-gradient(180deg,#0e1424,#080b14);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 18px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  padding:18px 22px 20px;display:flex;flex-direction:column;gap:16px;min-width:0;
 }
-.anim-caption-top{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.76)}
-.anim-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1}
-.anim-play{
-  width:64px;height:64px;border-radius:50%;
-  background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.32);
-  color:#fff;display:grid;place-items:center;cursor:pointer;
-  transition:transform .16s,background .16s;
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.4);
+.scene::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:26px 26px;mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 75%);
 }
-.anim-play:hover{transform:scale(1.07);background:rgba(255,255,255,.25)}
-.anim-play svg{width:22px;height:22px;margin-left:3px}
-.anim-note{
-  font-size:12.5px;color:rgba(255,255,255,.72);text-align:center;
-  max-width:340px;opacity:0;transition:opacity .2s;line-height:1.45;
+.scene > *{position:relative;z-index:1}
+.scene-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.scene-kicker{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:rgba(231,236,247,.72)}
+.scene-replay{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);
+  color:#e7ecf7;border-radius:9px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s;
 }
-.anim-note.show{opacity:1}
-.anim-time{
-  align-self:flex-start;background:rgba(0,0,0,.52);border:1px solid rgba(255,255,255,.14);
-  color:rgba(255,255,255,.88);font:500 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
-  padding:3px 10px;border-radius:8px;backdrop-filter:blur(8px);
+.scene-replay:hover{background:rgba(255,255,255,.14)}
+.scene-replay svg{width:13px;height:13px}
+.scene-stage{display:grid;grid-template-columns:auto minmax(24px,1fr) auto minmax(24px,1fr) auto;align-items:start;padding:10px 4px 0}
+.node-wrap{display:flex;flex-direction:column;align-items:center;gap:9px;width:96px;text-align:center;min-width:0}
+.node-wrap span{font-size:12px;line-height:1.35;color:rgba(231,236,247,.78);overflow-wrap:break-word;max-width:100%}
+.node{
+  width:72px;height:72px;border-radius:22px;display:grid;place-items:center;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#e7ecf7;
+  transition:all .3s;
+}
+.node svg{width:30px;height:30px}
+.node.attacker{color:#ffb3b6;border-color:rgba(255,99,105,.35);background:rgba(255,99,105,.08)}
+.node.impact{opacity:.35;filter:grayscale(1)}
+.wire{position:relative;height:2px;margin-top:36px;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.22),rgba(255,255,255,.08))}
+.packet{position:absolute;top:-5px;left:0;width:12px;height:12px;border-radius:50%;opacity:0;background:#ff6369;box-shadow:0 0 14px #ff6369,0 0 4px #fff}
+.wire.w2 .packet{background:#ffb02e;box-shadow:0 0 14px #ffb02e,0 0 4px #fff}
+.scene-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:step}
+.scene-steps li{
+  counter-increment:step;display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;
+  color:rgba(231,236,247,.9);opacity:.3;transition:opacity .3s;min-width:0;
+}
+.scene-steps li > span{min-width:0;overflow-wrap:anywhere}
+.scene-steps li::before{
+  content:counter(step);width:20px;height:20px;border-radius:7px;flex:none;display:grid;place-items:center;
+  font-size:11px;font-weight:700;background:rgba(255,255,255,.1);margin-top:1px;
+}
+.scene-steps code{color:#ffd0d2;font-size:12px;background:rgba(255,255,255,.07);padding:1px 6px;border-radius:5px}
+.scene.run .w1 .packet{animation:travel 1.1s cubic-bezier(.5,0,.5,1) .3s forwards}
+.scene.run .node.site{animation:hit .7s ease 1.35s forwards}
+.scene.run .w2 .packet{animation:travel 1s cubic-bezier(.5,0,.5,1) 2s forwards}
+.scene.run .node.impact{animation:appear .6s ease 2.9s forwards}
+.scene.run .scene-steps li:nth-child(1){animation:stepOn .4s .2s forwards}
+.scene.run .scene-steps li:nth-child(2){animation:stepOn .4s 1.35s forwards}
+.scene.run .scene-steps li:nth-child(3){animation:stepOn .4s 2.9s forwards}
+@keyframes travel{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% - 12px);opacity:0}}
+@keyframes hit{
+  40%{transform:scale(1.08);border-color:#ff6369;box-shadow:0 0 0 7px rgba(255,99,105,.2),0 0 34px rgba(255,99,105,.55)}
+  100%{border-color:#ff6369;background:rgba(255,99,105,.14);color:#ffc2c4;box-shadow:0 0 0 4px rgba(255,99,105,.14),0 0 26px rgba(255,99,105,.3)}
+}
+@keyframes appear{to{opacity:1;filter:none;border-color:#ffb02e;background:rgba(255,176,46,.13);color:#ffd590;box-shadow:0 0 26px rgba(255,176,46,.28)}}
+@keyframes stepOn{to{opacity:1}}
+@media(max-width:520px){
+  .scene{padding:14px 14px 16px}
+  .scene-stage{grid-template-columns:auto minmax(14px,1fr) auto minmax(14px,1fr) auto;padding:6px 0 0}
+  .node-wrap{width:68px;gap:6px}
+  .node-wrap span{font-size:11px}
+  .node{width:52px;height:52px;border-radius:16px}
+  .node svg{width:22px;height:22px}
+  .wire{margin-top:26px}
+}
+
+/* Interaktywne laboratorium SQLi dopasowane do Liquid Glass */
+.detail-grid:has(.lab){grid-template-columns:1fr}
+.detail-grid:has(.lab) .det-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px}
+.detail-grid:has(.lab) .det-card h4{grid-column:1 / -1}
+.detail-grid:has(.lab) .det-card .kv:nth-of-type(n+4){border-bottom:0}
+.detail-grid:has(.lab) .det-card .conf-block{margin-top:0;padding-top:10px;border-top:0}
+@media(max-width:900px){.detail-grid:has(.lab) .det-card{grid-template-columns:1fr}}
+.lab{
+  --lab-accent:#2e5bff;--lab-accent-soft:rgba(46,91,255,.11);--lab-accent-line:rgba(46,91,255,.28);
+  --lab-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  position:relative;border-radius:20px;border:1px solid var(--glass-border);overflow:hidden;
+  background:var(--glass-card);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:var(--glass-shadow);container-type:inline-size;min-width:0;
+}
+html[data-theme="dark"] .lab{--lab-accent:#5b8cff;--lab-accent-soft:rgba(91,140,255,.16);--lab-accent-line:rgba(91,140,255,.32)}
+.lab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 14px;flex-wrap:wrap}
+.lab-kicker{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lab-accent)}
+.lab-kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lab-accent);box-shadow:0 0 0 3px var(--lab-accent-soft)}
+.lab-title{margin:5px 0 0;font-size:17px;font-weight:750;letter-spacing:-.02em;line-height:1.3;color:var(--fg)}
+.lab-reset{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--control-border);background:var(--control-input-bg);
+  color:var(--muted-strong);border-radius:9px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+}
+.lab-reset svg{width:12px;height:12px}
+.lab-go svg{width:15px;height:15px}
+.lab-reset:hover{color:var(--fg);background:var(--control-bg-hover);border-color:var(--control-border-strong)}
+.lab-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lab-step{
+  display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--control-border);background:var(--inner-card-bg);
+  color:var(--muted-strong);border-radius:12px;padding:7px 9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:left;
+  transition:border-color .15s,background .15s,color .15s;
+}
+.lab-step span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-step i{width:22px;height:22px;border-radius:8px;flex:none;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:750;background:var(--control-input-bg);border:1px solid var(--control-border);color:var(--muted-strong)}
+.lab-step i svg{width:13px;height:13px}
+.lab-step:hover{border-color:var(--lab-accent-line)}
+.lab-step.now{border-color:var(--lab-accent);background:var(--lab-accent-soft);color:var(--lab-accent)}
+.lab-step.now i{background:var(--lab-accent);border-color:transparent;color:#fff}
+.lab-step.done{color:var(--green-text)}
+.lab-step.done i{background:var(--green);border-color:transparent;color:#fff}
+.lab-browser{border:1px solid var(--control-border);border-radius:14px;background:var(--control-input-bg);overflow:hidden;min-width:0}
+.lab-bar{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--inner-card-bg);border-bottom:1px solid var(--control-border)}
+.lab-dots{display:flex;gap:5px;flex:none}
+.lab-dots i{width:9px;height:9px;border-radius:50%;background:var(--control-border-strong)}
+.lab-url{flex:1;min-width:0;font:12px var(--lab-mono);color:var(--muted);background:var(--control-input-bg);border:1px solid var(--control-border);border-radius:8px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-url b{color:var(--fg);font-weight:600}
+.lab-url b.bad{color:var(--red-text)}
+.lab-search{display:flex;gap:8px;padding:14px 14px 10px}
+.lab-input{
+  flex:1;min-width:0;padding:10px 14px;border:1.5px solid var(--control-border);border-radius:11px;
+  font:13.5px var(--lab-mono);background:var(--control-input-bg);color:var(--fg);outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.lab-input:focus{border-color:var(--lab-accent);box-shadow:0 0 0 3px var(--lab-accent-soft)}
+.lab-presets{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px;align-items:center;font-size:12px;color:var(--muted)}
+.lab-preset{border:1px dashed var(--control-border-strong);background:var(--inner-card-bg);border-radius:8px;padding:4px 9px;font:12px var(--lab-mono);cursor:pointer;color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-preset:hover{border-color:var(--lab-accent);color:var(--lab-accent)}
+.lab-results{padding:0 14px 14px;min-height:118px}
+.lab-wait{display:flex;align-items:center;justify-content:center;gap:9px;min-height:104px;border:1px dashed var(--control-border-strong);border-radius:12px;background:var(--inner-card-bg);color:var(--muted-strong);font-size:13px;text-align:center;padding:12px}
+.lab-wait svg{width:18px;height:18px;flex:none}
+.lab-loading{display:flex;flex-direction:column;gap:6px}
+.lab-loading i{height:36px;border-radius:10px;background:linear-gradient(90deg,var(--glass-subtle),var(--glass-hover),var(--glass-subtle));background-size:200% 100%;animation:shimmer 1s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.lab-product{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;margin-top:6px;
+  border:1px solid var(--glass-border-soft);border-radius:10px;background:var(--glass-subtle);font-size:13px;animation:labPop .35s cubic-bezier(.2,.8,.2,1) both;
+}
+.lab-product:first-child{margin-top:0}
+.lab-product b{font-weight:650}
+.lab-product span{color:var(--muted-strong);font-variant-numeric:tabular-nums}
+.lab-product.hidden-item{border-style:dashed;border-color:var(--orange-line);background:var(--orange-bg);color:var(--orange-text)}
+.lab-product.hidden-item span{color:var(--orange-text)}
+.lab-leak{border:1px solid var(--red-line);border-radius:12px;overflow:hidden;background:var(--red-bg);animation:labPop .3s both}
+.lab-leak-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--red-text)}
+.lab-leak-head em{font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--red);color:#fff;padding:2px 8px;border-radius:999px}
+.lab-leak-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;padding:7px 12px;border-top:1px solid var(--red-line);font:12.5px var(--lab-mono);color:var(--fg);animation:labLeak .45s cubic-bezier(.2,.8,.2,1) both}
+.lab-leak-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-leak-row.cols{font-family:inherit;font-size:11px;font-weight:600;color:var(--red-text);letter-spacing:.04em;text-transform:uppercase;animation:none}
+.lab-card{display:flex;gap:14px;align-items:center;padding:16px;border-radius:12px;animation:labPop .35s both}
+.lab-card b.code{font:800 28px var(--lab-mono);letter-spacing:-.02em}
+.lab-card strong{display:block;font-size:14px}
+.lab-card span{font-size:12.5px;color:var(--muted-strong)}
+.lab-card svg{width:30px;height:30px;flex:none}
+.lab-card.error{background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text)}
+.lab-card.blocked{background:var(--green-bg);border:1px solid var(--green-line);color:var(--green-text)}
+@keyframes labPop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes labLeak{from{opacity:0;transform:translateX(-10px);background:rgba(229,72,77,.35)}}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.08fr) 62px minmax(0,1fr);align-items:start}
+.lab-backend{display:flex;flex-direction:column;min-width:0}
+.lab-flow{align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 6px;color:var(--muted);font-size:11px;font-weight:600}
+.lab-flow-line{position:relative;display:block;width:100%;height:2px;background:repeating-linear-gradient(90deg,var(--glass-border-soft) 0 5px,transparent 5px 9px)}
+.lab-flow-line i{position:absolute;top:-5px;left:-6px;width:12px;height:12px;border-radius:50%;opacity:0;background:var(--lab-accent);box-shadow:0 0 12px var(--lab-accent)}
+.lab-flow.bad .lab-flow-line i{background:var(--red);box-shadow:0 0 12px var(--red)}
+.lab.send .lab-flow-line i{animation:labSlide .45s ease-in forwards}
+@keyframes labSlide{0%{left:-6px;opacity:0}20%{opacity:1}100%{left:calc(100% - 6px);opacity:0}}
+.lab-pipe{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--muted);font-size:12px;font-weight:600}
+.lab-pipe-line{position:relative;display:block;width:2px;height:30px;margin-left:26px;border-radius:2px;background:repeating-linear-gradient(180deg,var(--glass-border-soft) 0 5px,transparent 5px 9px)}
+.lab-pipe-line i{position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;opacity:0;background:var(--lab-accent);box-shadow:0 0 12px var(--lab-accent)}
+.lab-pipe.bad .lab-pipe-line i{background:var(--red);box-shadow:0 0 12px var(--red)}
+.lab.send .lab-pipe .lab-pipe-line i{animation:labDrop .45s ease-in .5s forwards}
+.lab-backend .lab-protect{margin-top:12px}
+@container (max-width:760px){
+  .lab-grid{grid-template-columns:1fr}
+  .lab-flow{flex-direction:row;align-self:stretch;justify-content:flex-start;gap:12px;padding:0 4px;font-size:12px}
+  .lab-flow-line{width:2px;height:30px;margin-left:26px;background:repeating-linear-gradient(180deg,var(--glass-border-soft) 0 5px,transparent 5px 9px)}
+  .lab-flow-line i{left:-5px;top:-6px}
+  .lab.send .lab-flow-line i{animation-name:labDrop}
+  .lab-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@keyframes labDrop{0%{top:-6px;opacity:0}20%{opacity:1}100%{top:28px;opacity:0}}
+.lab-sql{border-radius:14px;background:#0d1220;border:1px solid #1b2438;padding:12px 15px 13px;color:#c9d4ec;transition:box-shadow .3s}
+.lab.send .lab-sql{box-shadow:0 0 0 3px rgba(91,140,255,.35)}
+.lab-sql-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a96b3;font-weight:650}
+.lab-legend{display:flex;gap:10px;letter-spacing:0;text-transform:none;font-weight:500;flex-wrap:wrap}
+.lab-legend span{display:inline-flex;align-items:center;gap:5px}
+.lab-legend span::before{content:"";width:9px;height:9px;border-radius:3px}
+.lab-legend .l-txt::before{background:#3ad37a}
+.lab-legend .l-cmd::before{background:#ff6369}
+.lab-code{margin:0;font:13px/1.65 var(--lab-mono);white-space:pre-wrap;word-break:break-word}
+.lab-code .kw{color:#8fb0ff;font-weight:600}
+.lab-code .txt{color:#86efac;background:rgba(58,211,122,.13);border-radius:4px;padding:1px 3px}
+.lab-code .cmd{color:#ffc2c4;background:rgba(255,99,105,.22);border-radius:4px;padding:1px 3px;box-shadow:0 0 0 1px rgba(255,99,105,.45)}
+.lab-code .par{color:#ffd590;font-weight:700}
+.lab-code .cm{color:#6b7794}
+.lab-db{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--control-border);background:var(--control-input-bg);transition:border-color .3s,background .3s}
+.lab-db-ico{width:48px;height:48px;border-radius:15px;flex:none;display:grid;place-items:center;background:var(--inner-card-bg);border:1px solid var(--control-border);color:var(--muted-strong);transition:all .3s}
+.lab-db-ico svg{width:24px;height:24px}
+.lab-db b{display:block;font-size:14px}
+.lab-db span{font-size:12.5px;color:var(--muted-strong)}
+.lab-db.ok .lab-db-ico{background:var(--green-bg);color:var(--green-text)}
+.lab-db.warn{border-color:var(--orange-line)}
+.lab-db.warn .lab-db-ico{background:var(--orange-bg);color:var(--orange-text)}
+.lab-db.bad{border-color:var(--red-line);background:var(--red-bg)}
+.lab-db.bad .lab-db-ico{background:var(--red);color:#fff;animation:labShake .5s}
+.lab-db.safe{border-color:var(--green-line);background:var(--green-bg)}
+.lab-db.safe .lab-db-ico{background:var(--green);color:#fff;animation:labShield .5s}
+@keyframes labShake{20%{transform:translateX(-4px) rotate(-3deg)}40%{transform:translateX(4px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes labShield{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.lab-protect{
+  display:flex;align-items:center;gap:11px;padding:10px 14px;border-radius:14px;border:1px solid var(--control-border);
+  background:var(--control-input-bg);cursor:pointer;font-size:13px;transition:border-color .2s,background .2s;position:relative;
+}
+.lab-protect input{position:absolute;opacity:0;width:0;height:0}
+.lab-switch{position:relative;width:40px;height:23px;border-radius:999px;background:rgba(148,163,184,.4);flex:none;transition:background .2s}
+.lab-switch::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.3,.8,.3,1)}
+.lab-protect input:checked + .lab-switch{background:var(--green)}
+.lab-protect input:checked + .lab-switch::after{transform:translateX(17px)}
+.lab-protect b{display:block;font-size:13px}
+.lab-protect small{display:block;font-size:12px;color:var(--muted-strong)}
+.lab-protect.on{border-color:var(--green-line);background:var(--green-bg)}
+.lab-protect.on b{color:var(--green-text)}
+.lab-explain{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.55;background:var(--inner-card-bg);border:1px solid var(--control-border);color:var(--fg)}
+.lab-explain .lab-ex-ico{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--control-input-bg);border:1px solid var(--control-border);color:var(--muted-strong)}
+.lab-explain .lab-ex-ico svg{width:17px;height:17px}
+.lab-explain .lab-ex-body{flex:1;min-width:0}
+.lab-explain code{font-size:12px;background:var(--glass-card-solid);border:1px solid var(--glass-border-soft);padding:1px 5px;border-radius:5px;color:var(--fg)}
+.lab-explain .btn{margin-top:10px}
+.lab-explain.ok,.lab-explain.safe{background:var(--green-bg);border-color:var(--green-line)}
+.lab-explain.ok .lab-ex-ico,.lab-explain.safe .lab-ex-ico{color:var(--green-text)}
+.lab-explain.warn{background:var(--orange-bg);border-color:var(--orange-line)}
+.lab-explain.warn .lab-ex-ico{color:var(--orange-text)}
+.lab-explain.bad{background:var(--red-bg);border-color:var(--red-line)}
+.lab-explain.bad .lab-ex-ico{color:var(--red-text)}
+.lab-explain.finish{background:var(--lab-accent-soft);border-color:var(--lab-accent-line)}
+.lab-explain.finish .lab-ex-ico{background:var(--lab-accent);color:#fff}
+@media(max-width:640px){
+  .lab{padding:14px}
+  .lab-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-search{flex-wrap:wrap}
+  .lab-search .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .lab *,.lab *::before,.lab *::after,.scene *,.scene *::before,.scene *::after{animation:none!important;transition:none!important}
 }
 
 .det-card{padding:20px 22px;display:flex;flex-direction:column;overflow:hidden}
@@ -886,9 +1259,12 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .conf-block{margin-top:auto;padding-top:10px;border-top:1px solid var(--glass-border-soft)}
 .conf-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:8px}
 .conf-head .kv-k{white-space:normal;flex:1 1 auto;min-width:0;overflow-wrap:break-word}
-.conf-pct{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:var(--red-text);font-size:13px;flex:none}
-.conf-track{height:7px;border-radius:999px;background:var(--glass-subtle);overflow:hidden}
-.conf-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff9500 0%,#ff3b30 100%)}
+.conf-val{font-weight:700;color:var(--fg);font-size:13px;text-transform:capitalize;flex:none}
+.conf-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.conf-meter i{display:block;height:6px;border-radius:999px;background:var(--glass-border-soft)}
+.conf-meter i.on{background:#2e5bff}
+html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
+.conf-note{font-size:12px;color:var(--muted-strong);margin-top:7px}
 
 .impacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .impact-pill{
@@ -918,7 +1294,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .fix-body.open{display:block}
 .fix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .fix-box{
-  background:var(--glass-card-solid);border:1px solid var(--glass-border);
+  background:var(--control-input-bg);border:1px solid var(--control-border);
   border-radius:15px;padding:16px 18px;min-width:0;overflow-wrap:break-word;
 }
 .fix-box h5{margin:0 0 7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--green-text)}
@@ -927,13 +1303,13 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .fix-steps li{margin-bottom:5px;overflow-wrap:break-word}
 .fix-actions-row{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tech-details{
-  margin-top:14px;background:var(--glass-subtle);border:1px solid var(--glass-border);
+  margin-top:14px;background:var(--inner-card-bg);border:1px solid var(--control-border);
   border-radius:14px;padding:11px 15px;
 }
 .tech-details summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--muted-strong);user-select:none}
 .tech-meta{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .tech-chip{
-  background:var(--glass-card-solid);border:1px solid var(--glass-border);border-radius:9px;
+  background:var(--control-input-bg);border:1px solid var(--control-border);border-radius:9px;
   padding:4px 10px;font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-strong);
   max-width:100%;overflow-wrap:anywhere;
 }
@@ -946,7 +1322,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 /* ======================================================
    USTAWIENIA (LIQUID GLASS)
    ====================================================== */
-.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .set-card{padding:20px 22px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .set-card h3{margin:0 0 4px;font-size:15.5px;font-weight:750;overflow-wrap:break-word}
 .set-card .sub{margin-bottom:14px;overflow-wrap:break-word}
@@ -959,10 +1335,15 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .set-row:last-of-type{border-bottom:0}
 .set-row-sub{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4;overflow-wrap:break-word}
 .set-select{
-  padding:7px 12px;border:1px solid var(--glass-border);border-radius:11px;
-  background:var(--glass-card-solid);font:inherit;font-size:13px;color:var(--fg);
+  padding:7px 12px;border:1.5px solid var(--control-border);border-radius:11px;
+  background:var(--control-input-bg);font:inherit;font-size:13px;color:var(--fg);
   max-width:100%;min-width:0;flex:0 1 auto;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+  transition:border-color .15s,box-shadow .15s;
 }
+.set-select:hover{border-color:var(--control-border-strong)}
+.set-select:focus{border-color:#2e5bff;box-shadow:0 0 0 3px rgba(46,91,255,.14);outline:none}
+html[data-theme="dark"] .set-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 .set-row.col{flex-direction:column;align-items:stretch;gap:10px}
 .set-row.col > div{flex:none;width:100%;min-width:0}
 .set-row-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px 12px;width:100%}
@@ -970,17 +1351,21 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .api-input-row{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
 .set-input{
   flex:1 1 180px;min-width:0;width:100%;padding:8px 12px;
-  border:1px solid var(--glass-border);border-radius:11px;
-  background:var(--glass-card-solid);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  border:1.5px solid var(--control-border);border-radius:11px;
+  background:var(--control-input-bg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   font-size:12.5px;color:var(--fg);outline:none;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.06);
+  transition:border-color .15s,box-shadow .15s;
 }
-.set-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.set-input:hover{border-color:var(--control-border-strong)}
+.set-input:focus{border-color:#2e5bff;box-shadow:0 0 0 3px rgba(46,91,255,.14)}
+html[data-theme="dark"] .set-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 .set-actions{margin-top:auto;padding-top:14px;display:flex;gap:10px;flex-wrap:wrap}
 
 /* Segmented control (iOS glass pill) */
 .seg{
   display:inline-flex;flex-wrap:wrap;align-items:center;flex:0 1 auto;
-  background:var(--glass-subtle);border:1px solid var(--glass-border);
+  background:var(--control-bg);border:1px solid var(--control-border);
   border-radius:12px;padding:3px;gap:2px;max-width:100%;
   box-shadow:inset 0 1px 2px rgba(15,23,42,.06);
 }
@@ -991,7 +1376,11 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 }
 .seg button:hover{color:var(--fg)}
 .seg button.on{
-  background:var(--glass-card-solid);color:var(--fg);font-weight:650;
+  background:var(--control-input-bg);color:var(--fg);font-weight:650;
+  box-shadow:0 2px 8px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.06);
+}
+html[data-theme="dark"] .seg button.on{
+  background:var(--glass-card-solid);
   box-shadow:0 3px 10px rgba(15,23,42,.12),inset 0 1px 0 var(--glass-highlight);
 }
 
@@ -1000,7 +1389,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .switch input{opacity:0;width:0;height:0;position:absolute}
 .switch span{
   position:absolute;inset:0;border-radius:999px;
-  background:rgba(148,163,184,.36);border:1px solid var(--glass-border-soft);
+  background:rgba(100,116,139,.34);border:1px solid var(--control-border);
   transition:background .18s;
 }
 .switch span::after{
@@ -1010,6 +1399,47 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 }
 .switch input:checked + span{background:var(--green);border-color:transparent}
 .switch input:checked + span::after{transform:translateX(20px)}
+
+/* Szklane okna dialogowe (Liquid Glass Modal) */
+.modal{
+  position:fixed;inset:0;z-index:10000;
+  display:grid;place-items:center;padding:20px;
+  background:rgba(15,23,42,.32);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;transition:opacity .18s ease;
+}
+html[data-theme="dark"] .modal{background:rgba(2,6,18,.62)}
+.modal[hidden]{display:none}
+.modal.show{opacity:1}
+.modal-card{
+  width:100%;max-width:440px;padding:24px;border-radius:22px;
+  background:rgba(255,255,255,.92);color:var(--fg);
+  border:1px solid rgba(255,255,255,.96);
+  backdrop-filter:blur(28px) saturate(195%);-webkit-backdrop-filter:blur(28px) saturate(195%);
+  box-shadow:0 28px 70px rgba(15,23,42,.24),inset 0 1px 0 #fff;
+  transform:translateY(8px) scale(.97);transition:transform .2s cubic-bezier(.22,1,.36,1);
+}
+html[data-theme="dark"] .modal-card{
+  background:rgba(20,27,45,.92);color:#f1f5f9;
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 32px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.modal.show .modal-card{transform:translateY(0) scale(1)}
+.modal-ico{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;margin-bottom:14px;
+  background:var(--blue-soft);color:#2e5bff;border:1px solid var(--blue-line);
+}
+html[data-theme="dark"] .modal-ico{color:#5b8cff}
+.modal-ico.danger{background:var(--red-bg);color:var(--red-text);border-color:var(--red-line)}
+.modal-ico svg{width:20px;height:20px}
+.modal-card h3{margin:0 0 6px;font-size:17px;font-weight:750;letter-spacing:-.015em;color:var(--fg)}
+.modal-card p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted-strong)}
+.modal-card textarea{
+  width:100%;min-height:170px;margin-top:14px;padding:12px 14px;border-radius:14px;
+  border:1.5px solid var(--control-border);background:var(--control-input-bg);color:var(--fg);
+  font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;outline:none;
+}
+.modal-actions{margin-top:20px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 
 /* Responsywność */
 @media(max-width:1220px){
@@ -1037,7 +1467,8 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   nav::-webkit-scrollbar{display:none}
   nav a{white-space:nowrap;flex:none;padding:8px 12px;font-size:13px}
   header,section#view{padding-left:16px;padding-right:16px}
-  .msg{left:16px;right:16px;bottom:16px;max-width:none}
+  .msg{left:16px;right:16px;bottom:16px;max-width:none;transform:translateY(16px) scale(.96)}
+  .msg.show{transform:translateY(0) scale(1)}
   .hero-glass{grid-template-columns:1fr;text-align:center;padding:20px 18px}
   .score-ring{margin:0 auto}
   .hero-chips,.hero-cta{justify-content:center}
@@ -1047,7 +1478,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   .row-actions{margin-left:auto}
 }
 @media(max-width:640px){
-  .agents-grid,.pillars-grid{grid-template-columns:1fr}
+  .agents-grid,.pillars-grid,.alerts-summary{grid-template-columns:1fr}
   .tb-agent-pill{display:none}
   .dynamic-island{padding:6px 13px;font-size:12px;gap:7px}
   .scan-card,.glass-panel,.set-card,.det-card,.fix-banner{padding:16px}
@@ -1063,7 +1494,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 @media print{
   body{padding:0;background:#fff!important;color:#14171f!important}
   .shell,.glass,.list{box-shadow:none!important;background:#fff!important;backdrop-filter:none!important;border-color:#ddd!important}
-  .titlebar,aside,.head-actions,.msg,.crumb,.anim-play,.fix-actions-row,.fix-check{display:none!important}
+  .titlebar,aside,.head-actions,.msg,.modal,.crumb,.anim-play,.fix-actions-row,.fix-check,.older-scan{display:none!important}
   .fix-body{display:block!important}
   header{padding:0 0 12px;border-bottom:1px solid #ddd}
   section#view{padding:16px 0 0}
@@ -1078,6 +1509,10 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
         <span class="pulse-dot" id="tb-pulse"></span>
         <span id="tb-agent-text">System gotowy</span>
       </span>
+      <button type="button" class="tb-stop-btn" id="tb-stop-btn" style="display:none" onclick="cancelActiveScan()" title="Przerwij trwający skan">
+        <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2"/></svg>
+        <span id="tb-stop-label">Przerwij</span>
+      </button>
     </div>
 
     <button type="button" class="dynamic-island" id="dynamic-island" style="display:none" onclick="onIslandClick()" title="Kliknij, aby przejść między Pulpitem a zakładką Zacznij naprawę"></button>
@@ -1097,7 +1532,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
               <path d="M9.2 12.2l1.9 1.9 3.9-4"/>
             </svg>
           </span>
-          <span>AgentGuard</span>
+          <span>INŻYNIER</span>
         </div>
         <div class="brand-full">Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</div>
       </div>
@@ -1130,8 +1565,8 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
     <main>
       <header id="page-header">
         <div class="head-left">
-          <h1 id="title">Pulpit kondycji</h1>
-          <div class="sub" id="subtitle">Ocena bezpieczeństwa strony i raport pracy agentów</div>
+          <h1 id="title">Pulpit</h1>
+          <div class="sub" id="subtitle">Ocena bezpieczeństwa strony i raport skanowania</div>
         </div>
         <div class="head-actions" id="head-actions"></div>
       </header>
@@ -1141,9 +1576,11 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
   </div>
 </div>
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" hidden></div>
+<input type="file" id="pdf-import-input" accept=".pdf,application/pdf" hidden onchange="handlePdfImport(this)">
 
 <script>
-const APP_SHORT="AgentGuard";
+const APP_SHORT="INŻYNIER";
 const APP_FULL="Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1177,7 +1614,7 @@ function toggleFixed(e,idx){
   try{localStorage.setItem("agentguard_fixed",JSON.stringify(fixedMap))}catch(_){}
   updateChrome();
   if(view==="threats")renderThreats($("#view"));
-  else if(view==="detail")renderDetail($("#view"),idx);
+  else if(view==="detail")refreshDetailHead(idx);
   else if(view==="dash")renderDash($("#view"));
 }
 function fixedCountFor(scan){
@@ -1271,33 +1708,446 @@ function sendDoneNotification(target){
 
 const MODE_META={
   baseline:{
-    short:"szybki przegląd (bez ataków)",
+    short:"szybki przegląd",
     level:"safe",
     btnClass:"btn btn-wrap",
-    btnText:"Rozpocznij bezpieczny skan",
-    consentDetail:"(skan wykona wyłącznie bezpieczny przegląd strony jak zwykły odwiedzający — nic nie zmieni ani nie obciąży serwera)",
-    previewTitle:"Co dokładnie zrobi ten test?",
-    previewBody:"Skaner otworzy publiczne podstrony i sprawdzi konfigurację zabezpieczeń (szyfrowanie HTTPS, ochronę ciasteczek, nagłówki przeglądarki i ujawnione dane). Nie wysyła żadnych prób włamania, więc jest całkowicie bezpieczny dla działającej strony.",
+    btnText:"Rozpocznij skan",
+    consentDetail:"(skan tylko ogląda stronę i niczego nie zmienia)",
+    previewTitle:"Co zrobi ten skan?",
+    previewBody:"Program otworzy publiczne podstrony i sprawdzi ustawienia: szyfrowanie HTTPS, ciasteczka, nagłówki przeglądarki i ujawnione dane. Niczego nie zmienia na stronie.",
   },
   focused:{
-    short:"test głównych luk (kontrolowany atak)",
+    short:"dokładny przegląd",
     level:"med",
     btnClass:"btn warn btn-wrap",
-    btnText:"Potwierdź atak",
-    consentDetail:"(skan wyśle kontrolowane próby ataku na najważniejsze luki: wstrzykiwanie do bazy SQL, złośliwe skrypty XSS, dostęp do prywatnych plików oraz fałszywe przekierowania)",
-    previewTitle:"Uwaga — co dokładnie zrobi ten atak testowy?",
-    previewBody:"Program przeprowadzi symulację najczęstszych ataków hakerskich: wpisze testowe komendy w formularze i pola wyszukiwania, sprawdzi czy da się odczytać prywatne pliki serwera oraz czy linki nie pozwalają na podmianę adresu. Może chwilowo obciążyć stronę.",
+    btnText:"Rozpocznij skan",
+    consentDetail:"(skan wpisze przykładowe dane w formularze i pola wyszukiwania)",
+    previewTitle:"Co zrobi ten skan?",
+    previewBody:"Oprócz ustawień program wpisze przykładowe dane w formularze i wyszukiwarkę i sprawdzi, jak strona na nie reaguje. Może chwilowo spowolnić stronę.",
   },
   full:{
-    short:"pełny test ataku",
+    short:"pełny przegląd",
     level:"hard",
     btnClass:"btn danger btn-wrap",
-    btnText:"Potwierdź atak",
-    consentDetail:"(skan przeprowadzi pełną symulację ataków na wszystkie wykryte podstrony i formularze — mocno obciąży serwer i może zostawić wpisy testowe w logach lub formularzach)",
-    previewTitle:"Uwaga — co dokładnie zrobi pełny atak testowy?",
-    previewBody:"Program przetestuje stronę wszystkimi dostępnymi metodami ataku (włamania do bazy, wstrzykiwanie skryptów, próby odczytu plików systemowych, obchodzenie zabezpieczeń). Uruchamiaj najlepiej na kopii testowej lub poza godzinami szczytu.",
+    btnText:"Rozpocznij skan",
+    consentDetail:"(skan sprawdzi wszystkie podstrony i formularze i mocno obciąży serwer)",
+    previewTitle:"Co zrobi ten skan?",
+    previewBody:"Program sprawdzi w ten sposób każdą znalezioną podstronę i formularz. Mocno obciąża stronę i może zostawić wpisy w formularzach, więc najlepiej uruchom go na kopii strony.",
   },
 };
+
+function plural(n,one,few,many){
+  if(n===1)return one;
+  const m10=n%10,m100=n%100;
+  return m10>=2&&m10<=4&&(m100<12||m100>14)?few:many;
+}
+const stripParam=path=>(path||"/").replace(/\s*\[.*\]$/,"");
+const COOKIE_RULES=new Set(["10010","10011","10054","90033"]);
+const HEADER_CATEGORIES=new Set(["headers","clickjacking"]);
+function paramInfo(f,param,method){
+  let p=(param??f.param)||"";
+  if(!p)return null;
+  const m=(method||f.method||"GET").toUpperCase();
+  const header=n=>({kind:"Nagłówek",label:`nagłówek „${n}”`,loc:`nagłówku „${n}”`});
+  if(/^header\s+/i.test(p))return header(p.replace(/^header\s+/i,""));
+  if(COOKIE_RULES.has(f.rule_id))return{kind:"Ciasteczko",label:`ciasteczko „${p}”`,loc:`ciasteczku „${p}”`};
+  if(f.rule_id==="120000")return{kind:"Klucz w przeglądarce",label:`klucz „${p}” w sessionStorage`,loc:`kluczu „${p}”`};
+  if(HEADER_CATEGORIES.has(f.category)||/^(x-|content-|cross-origin|strict-transport|permissions-|referrer-|cache-control$|server$)/i.test(p))return header(p);
+  if(m==="POST")return{kind:"Pole formularza",label:`pole formularza „${p}”`,loc:`polu formularza „${p}”`};
+  return{kind:"Parametr w adresie",label:`parametr „${p}”`,loc:`parametrze „${p}”`};
+}
+
+const CONF_LEVEL={"niska":1,"średnia":2,"wysoka":3,"potwierdzona":4};
+function confidenceHtml(f){
+  const level=CONF_LEVEL[f.confidence]||2;
+  const note=level<=1?"Warto sprawdzić ręcznie.":level===2?"Skaner jest dość pewny.":"Skaner jest pewny.";
+  return `<div class="conf-block">
+    <div class="conf-head"><span class="kv-k">Pewność wykrycia</span><span class="conf-val">${esc(f.confidence)}</span></div>
+    <div class="conf-meter">${[1,2,3,4].map(k=>`<i class="${k<=level?"on":""}"></i>`).join("")}</div>
+    <div class="conf-note">${note}</div>
+  </div>`;
+}
+
+/* ======================================================
+   WIZUALIZACJE ZAGROŻEŃ (silnik z rxdevb:feat/panel-redesign)
+   Kategoria z własnym laboratorium dostaje interaktywną scenę (LABS),
+   pozostałe animowany schemat: atakujący → strona → skutek.
+   ====================================================== */
+const ATTACK_STORY={
+  injection:["Atakujący wysyła na {gdzie}{w} fragment polecenia dla bazy danych.","Strona dokleja ten tekst do zapytania, a baza wykonuje go jak własne polecenie."],
+  xss:["Atakujący wysyła na {gdzie}{w} kawałek kodu JavaScript.","Strona pokazuje go innym odwiedzającym, a ich przeglądarki ten kod uruchamiają."],
+  files:["Atakujący prosi o {gdzie}, czyli plik, który nie powinien być publiczny.","Serwer oddaje go każdemu, kto zna adres."],
+  redirect:["Atakujący wysyła ofierze link do {gdzie} z adresem swojej strony{w}.","Twoja strona posłusznie przekierowuje odwiedzającego tam, gdzie chce atakujący."],
+  clickjacking:["Atakujący osadza {gdzie} w niewidocznej ramce na swojej stronie.","Odwiedzający myśli, że klika coś niewinnego, a naprawdę klika przycisk na Twojej stronie."],
+  cookies:["Atakujący przechwytuje identyfikator sesji z {gdzie}.","Z cudzą sesją wchodzi na konto bez znajomości hasła."],
+  cross_site:["Atakujący podsuwa zalogowanej ofierze swoją stronę z ukrytym formularzem.","Przeglądarka ofiary wysyła żądanie na {gdzie}, a strona bierze je za prośbę użytkownika."],
+  outdated:["Atakujący rozpoznaje na {gdzie} starą wersję oprogramowania.","Sięga po gotowy, publiczny opis luki w tej wersji."],
+  headers:["Atakujący szuka sposobu, żeby wstawić coś na {gdzie}.","Przeglądarka nie dostała od serwera zasad ochrony, więc niczego nie blokuje."],
+  info_leak:["Atakujący ogląda {gdzie} i widzi wersje programów oraz szczegóły serwera.","Wie, jakich znanych luk szukać, i oszczędza czas na rozpoznaniu."],
+  third_party:["Atakujący przejmuje obcy serwer, z którego {gdzie} ładuje skrypt.","Podmieniony skrypt uruchamia się na Twojej stronie u każdego odwiedzającego."],
+  transport:["Atakujący jest w tej samej sieci Wi‑Fi co osoba otwierająca {gdzie}.","Ruch nie jest w pełni szyfrowany, więc może go podejrzeć albo zmienić."],
+  other:["Atakujący sprawdza ustawienia {gdzie}.","Słabe ustawienie ułatwia mu kolejne kroki."],
+};
+function attackScene(f){
+  const story=ATTACK_STORY[f.category]||ATTACK_STORY.other;
+  const pi=paramInfo(f);
+  const impact=categoryImpacts(f.category)[0];
+  const fill=s=>esc(s)
+    .replace("{gdzie}",`<code>${esc(formatPlace(stripParam(f.path)))}</code>`)
+    .replace("{w}",pi?` w ${esc(pi.loc)}`:"");
+  const result=impact[1].charAt(0).toLowerCase()+impact[1].slice(1);
+  return `<div class="scene" id="threat-animation-slot" data-category="${esc(f.category||"other")}" data-rule="${esc(f.rule_id||"")}">
+    <div class="scene-head">
+      <span class="scene-kicker">Zobacz, jak to działa</span>
+      <button type="button" class="scene-replay" onclick="playScene()">${ICONS.refresh} Odtwórz</button>
+    </div>
+    <div class="scene-stage">
+      <div class="node-wrap"><div class="node attacker">${ICONS.incognito}</div><span>Atakujący</span></div>
+      <div class="wire w1"><i class="packet"></i></div>
+      <div class="node-wrap"><div class="node site">${ICONS.globe}</div><span>Twoja strona</span></div>
+      <div class="wire w2"><i class="packet"></i></div>
+      <div class="node-wrap"><div class="node impact">${ICONS[impact[0]]||ICONS.shield}</div><span>${esc(impact[1])}</span></div>
+    </div>
+    <ol class="scene-steps">
+      <li><span>${fill(story[0])}</span></li>
+      <li><span>${fill(story[1])}</span></li>
+      <li><span>Skutek: ${esc(result)}.</span></li>
+    </ol>
+  </div>`;
+}
+function playScene(){
+  const s=$("#threat-animation-slot");
+  if(!s||!s.classList.contains("scene"))return;
+  s.classList.remove("run");void s.offsetWidth;s.classList.add("run");
+}
+
+const LABS={injection:{render:sqlLabHtml,start:sqlLabStart}};
+function threatVisual(f){return LABS[f.category]?LABS[f.category].render(f):attackScene(f)}
+function startThreatVisual(f){
+  if(LABS[f.category])LABS[f.category].start(f);
+  else requestAnimationFrame(playScene);
+}
+
+/* ---------- Laboratorium: włamanie do bazy danych (SQL injection) ---------- */
+const LAB_PRODUCTS=[["Buty do biegania","249 zł"],["Buty trekkingowe","329 zł"],["Kurtka przeciwdeszczowa","199 zł"],["Plecak 30 l","159 zł"],["Czapka zimowa","49 zł"]];
+const LAB_HIDDEN=[["Bon rabatowy -100% (ukryty)","0 zł"],["Produkt testowy (ukryty)","1 zł"]];
+const LAB_CUSTOMERS=[["anna.k@example.com","5f4dcc3b5aa765d6…"],["marek.n@example.com","e10adc3949ba59ab…"],["ola.w@example.com","25d55ad283aa400a…"],["piotr.z@example.com","d8578edf8458ce06…"]];
+const LAB_UNION="' UNION SELECT email, haslo FROM klienci--";
+let lab=null;
+
+function sqlLabSteps(probe){
+  return [
+    {name:"Zwykły klient",input:"buty",protect:false,goal:"products",hint:"Tak szuka zwykły klient sklepu. Kliknij „Szukaj”."},
+    {name:"Test skanera",input:probe,protect:false,goal:"error",hint:`Tak sprawdzał Twoją stronę skaner: wpisał <code>${esc(probe)}</code>. Kliknij „Szukaj”.`},
+    {name:"Atak",input:LAB_UNION,protect:false,goal:"leak",hint:"Teraz prawdziwy atak: polecenie dla bazy ukryte w wyszukiwarce. Kliknij „Szukaj”."},
+    {name:"Ochrona",input:LAB_UNION,protect:true,goal:"blocked",hint:"Ten sam atak, ale ochrona jest włączona. Kliknij „Szukaj” i zobacz różnicę."},
+  ];
+}
+function sqlLabHtml(f){
+  const pi=paramInfo(f);
+  const param=(pi&&f.param)||"q";
+  const where=stripParam(f.path);
+  return `<div class="lab" id="threat-animation-slot" data-category="injection" data-rule="${esc(f.rule_id||"")}">
+    <div class="lab-head">
+      <div>
+        <span class="lab-kicker">Sprawdź sam</span>
+        <h3 class="lab-title">Jak ktoś może dostać się do Twojej bazy danych</h3>
+      </div>
+      <button type="button" class="lab-reset" onclick="labGo(0)">${ICONS.refresh} Od początku</button>
+    </div>
+    <div class="lab-steps" id="lab-steps"></div>
+    <div class="lab-grid">
+      <div class="lab-browser">
+        <div class="lab-bar"><span class="lab-dots"><i></i><i></i><i></i></span><span class="lab-url" id="lab-url" data-base="${esc(cleanHost(current.target))}${esc(where)}?${esc(param)}="></span></div>
+        <div class="lab-search">
+          <input class="lab-input" id="lab-input" spellcheck="false" autocomplete="off" aria-label="Wyszukiwarka sklepu" oninput="labType(this.value)" onkeydown="if(event.key==='Enter')labRun()">
+          <button type="button" class="btn lab-go" id="lab-go" onclick="labRun()">${ICONS.search} Szukaj</button>
+        </div>
+        <div class="lab-presets">Przykłady:
+          <button type="button" class="lab-preset" onclick="labPreset('buty')">buty</button>
+          <button type="button" class="lab-preset" id="lab-probe-btn" onclick="labPreset(lab.probe)"></button>
+          <button type="button" class="lab-preset" onclick="labPreset(LAB_UNION)">${esc(LAB_UNION)}</button>
+        </div>
+        <div class="lab-results" id="lab-results"></div>
+      </div>
+      <div class="lab-flow"><span class="lab-flow-line"><i></i></span><small>zapytanie</small></div>
+      <div class="lab-backend">
+        <div class="lab-sql">
+          <div class="lab-sql-top"><span>Co strona wysyła do bazy</span><span class="lab-legend"><span class="l-txt">tekst z wyszukiwarki</span><span class="l-cmd">polecenie atakującego</span></span></div>
+          <pre class="lab-code" id="lab-sql"></pre>
+        </div>
+        <div class="lab-pipe"><span class="lab-pipe-line"><i></i></span>Baza danych odpowiada</div>
+        <div class="lab-db" id="lab-db"></div>
+        <label class="lab-protect" id="lab-protect">
+          <input type="checkbox" id="lab-protect-input" onchange="labProtect(this.checked)">
+          <span class="lab-switch"></span>
+          <span><b id="lab-protect-title">Ochrona wyłączona</b><small>Tekst z wyszukiwarki trafia do bazy osobno od polecenia.</small></span>
+        </label>
+      </div>
+    </div>
+    <div class="lab-explain" id="lab-explain" aria-live="polite"></div>
+  </div>`;
+}
+function sqlLabStart(f){
+  const place=(f.places&&f.places[0])||{};
+  const probe=place.attack||f.attack||"'(";
+  lab={f,probe,evidence:place.evidence||f.evidence||"",steps:sqlLabSteps(probe),step:0,input:"",protect:false,outcome:null,running:false,done:new Set(),finished:false};
+  $("#lab-probe-btn").textContent=probe;
+  labGo(0,true);
+}
+function labGo(k,silent){
+  if(!lab)return;
+  if(k===0&&!silent){lab.done.clear();lab.finished=false}
+  const s=lab.steps[k];
+  lab.step=k;lab.input=s.input;lab.protect=s.protect;lab.outcome=null;
+  $("#lab-input").value=s.input;
+  $("#lab-protect-input").checked=s.protect;
+  labPaint();
+  if(!silent)$("#lab-input").focus();
+}
+function labType(val){lab.input=val;lab.outcome=null;labPaint()}
+function labPreset(val){$("#lab-input").value=val;labType(val);$("#lab-input").focus()}
+function labProtect(on){lab.protect=on;lab.outcome=null;labPaint()}
+function labMatches(text){
+  const q=text.trim().toLowerCase();
+  return q?LAB_PRODUCTS.filter(([name])=>name.toLowerCase().includes(q)):[];
+}
+function labOutcome(input,protect){
+  const s=input.toLowerCase();
+  const quote=/['"]/.test(s);
+  if(protect||!quote)return labMatches(input).length?"products":(quote?"blocked":"empty");
+  if(/union\s+(all\s+)?select/.test(s))return "leak";
+  if(/\bor\b\s*('?\w+'?)\s*=\s*\1/.test(s)||/\bor\s+true\b/.test(s))return "all";
+  return "error";
+}
+function labSqlHtml(){
+  const kw=w=>`<span class="kw">${w}</span>`;
+  const head=`${kw("SELECT")} nazwa, cena ${kw("FROM")} produkty\n${kw("WHERE")} nazwa ${kw("LIKE")} `;
+  const text=lab.input;
+  if(lab.protect){
+    return `${head}<span class="par">?</span>\n<span class="cm">-- tekst wysłany osobno:</span> <span class="txt">"%${esc(text)}%"</span>`;
+  }
+  const cut=text.search(/['"]/);
+  const part=cut<0?`<span class="txt">${esc(text)}</span>`
+    :`${cut>0?`<span class="txt">${esc(text.slice(0,cut))}</span>`:""}<span class="cmd">${esc(text.slice(cut))}</span>`;
+  return `${head}'%${part}%'`;
+}
+function labResultsHtml(o){
+  if(lab.running)return `<div class="lab-loading"><i></i><i></i></div>`;
+  if(!o)return `<div class="lab-wait">${ICONS.info}<span>Tu pojawi się to, co strona pokaże po kliknięciu „Szukaj”.</span></div>`;
+  const items=list=>list.map(([n,p],k)=>`<div class="lab-product${LAB_HIDDEN.some(h=>h[0]===n)?" hidden-item":""}" style="animation-delay:${k*70}ms"><b>${esc(n)}</b><span>${esc(p)}</span></div>`).join("");
+  if(o==="products")return items(labMatches(lab.input));
+  if(o==="all")return items([...LAB_PRODUCTS,...LAB_HIDDEN]);
+  if(o==="empty")return `<div class="lab-wait">Brak produktów dla „${esc(lab.input)}”.</div>`;
+  if(o==="error")return `<div class="lab-card error"><b class="code">500</b><div><strong>Błąd serwera</strong><span>Strona nie poradziła sobie z zapytaniem.</span></div></div>`;
+  if(o==="blocked")return `<div class="lab-card blocked">${ICONS.shield}<div><strong>Brak wyników</strong><span>Baza szukała produktu o nazwie „${esc(lab.input)}” i nic nie znalazła.</span></div></div>`;
+  return `<div class="lab-leak"><div class="lab-leak-head"><span>Wyniki wyszukiwania</span><em>dane klientów</em></div>
+    <div class="lab-leak-row cols"><span>E-mail</span><span>Hasło (skrót)</span></div>
+    ${LAB_CUSTOMERS.map(([m,h],k)=>`<div class="lab-leak-row" style="animation-delay:${120+k*110}ms"><span>${m}</span><span>${h}</span></div>`).join("")}</div>`;
+}
+function labDbHtml(o){
+  const st={
+    idle:["","Baza czeka na zapytanie","Kliknij „Szukaj”, żeby je wysłać."],
+    products:["ok","Baza oddała pasujące produkty",`${labMatches(lab.input).length} ${plural(labMatches(lab.input).length,"wynik","wyniki","wyników")}, zwykłe zapytanie.`],
+    empty:["ok","Baza nic nie znalazła","Zwykłe zapytanie, brak takich produktów."],
+    error:["warn","Baza zgłosiła błąd","Apostrof zepsuł zapytanie."],
+    leak:["bad","Baza wykonała polecenie atakującego",`Oddała ${LAB_CUSTOMERS.length} rekordy z tabeli klienci.`],
+    all:["bad","Baza oddała całą tabelę","Także produkty, których klient nie powinien widzieć."],
+    blocked:["safe","Baza potraktowała to jako zwykły tekst","Polecenie atakującego nie zostało wykonane."],
+  }[o||"idle"];
+  return `<div class="lab-db-ico">${o==="blocked"?ICONS.shield:ICONS.db}</div><div><b>${st[1]}</b><span>${st[2]}</span></div>`;
+}
+function labExplain(o){
+  const host=esc(cleanHost(current.target));
+  const ev=lab.evidence?`„${esc(lab.evidence)}”`:"błąd serwera";
+  const map={
+    products:["ok",ICONS.check,"Strona wstawiła słowo z wyszukiwarki do zapytania, a baza oddała pasujące produkty. Tak to powinno działać."],
+    empty:["",ICONS.info,"Baza nie znalazła takich produktów. Wybierz jeden z przykładów poniżej wyszukiwarki."],
+    error:["warn",ICONS.info,`Apostrof zepsuł zapytanie i strona pokazała błąd. To znak, że tekst z wyszukiwarki trafia prosto do bazy. Tak właśnie skaner wykrył lukę na ${host}: wysłał <code>${esc(lab.probe)}</code> i dostał ${ev}.`],
+    leak:["bad",ICONS.db,"Atakujący dokleił do wyszukiwania własne polecenie. Baza je wykonała, a strona pokazała e-maile i hasła klientów. Tak wygląda wyciek danych."],
+    all:["bad",ICONS.db,"Warunek <code>OR 1=1</code> jest zawsze prawdziwy, więc baza oddała wszystko, także ukryte produkty."],
+    blocked:["safe",ICONS.shield,"Z ochroną strona wysyła polecenie i tekst osobno. Baza szuka produktu o dziwnej nazwie, nic nie znajduje, a atak nie działa."],
+  };
+  return map[o];
+}
+function labPaint(){
+  const o=lab.outcome;
+  const s=lab.steps[lab.step];
+  const bad=!lab.protect&&/['"]/.test(lab.input);
+  $("#lab-steps").innerHTML=lab.steps.map((x,k)=>{
+    const cls=lab.done.has(k)?"done":k===lab.step?"now":"";
+    return `<button type="button" class="lab-step ${cls}" onclick="labGo(${k})"><i>${lab.done.has(k)?ICONS.check:k+1}</i><span>${x.name}</span></button>`;
+  }).join("");
+  const url=$("#lab-url");
+  url.innerHTML=`${esc(url.dataset.base)}<b class="${bad?"bad":""}">${esc(encodeURIComponent(lab.input))}</b>`;
+  $("#lab-sql").innerHTML=labSqlHtml();
+  $("#lab-results").innerHTML=labResultsHtml(o);
+  const db=$("#lab-db");
+  db.className=`lab-db ${o?({products:"ok",empty:"ok",error:"warn",leak:"bad",all:"bad",blocked:"safe"})[o]:""}`;
+  db.innerHTML=labDbHtml(o);
+  $("#lab-protect").classList.toggle("on",lab.protect);
+  $("#lab-protect-title").textContent=lab.protect?"Ochrona włączona":"Ochrona wyłączona";
+  document.querySelectorAll(".lab-pipe,.lab-flow").forEach(p=>p.classList.toggle("bad",bad));
+  const box=$("#lab-explain");
+  if(lab.finished&&o===s.goal&&lab.step===lab.steps.length-1){
+    box.className="lab-explain finish";
+    box.innerHTML=`<span class="lab-ex-ico">${ICONS.check}</span><div class="lab-ex-body"><b>Gotowe. Wiesz już, jak działa ten atak i jak się przed nim chronić.</b><br>Ochrona z ostatniego kroku to dokładnie to, co trzeba zrobić na Twojej stronie.<br><button type="button" class="btn sm" onclick="labShowFix()">Pokaż, jak to naprawić →</button></div>`;
+  }else if(o){
+    const [tone,ico,text]=labExplain(o);
+    const next=o===s.goal&&lab.step<lab.steps.length-1;
+    box.className=`lab-explain ${tone}`;
+    box.innerHTML=`<span class="lab-ex-ico">${ico}</span><div class="lab-ex-body">${text}${next?`<br><button type="button" class="btn sm" onclick="labGo(${lab.step+1})">Dalej: ${lab.steps[lab.step+1].name} →</button>`:""}</div>`;
+  }else{
+    box.className="lab-explain";
+    box.innerHTML=`<span class="lab-ex-ico">${lab.step+1}</span><div class="lab-ex-body">${s.hint}</div>`;
+  }
+}
+function labRun(){
+  if(!lab||lab.running)return;
+  lab.running=true;lab.outcome=null;
+  const root=$("#threat-animation-slot");
+  root.classList.remove("send");void root.offsetWidth;root.classList.add("send");
+  labPaint();
+  setTimeout(()=>{
+    lab.running=false;
+    lab.outcome=labOutcome(lab.input,lab.protect);
+    if(lab.outcome===lab.steps[lab.step].goal){
+      lab.done.add(lab.step);
+      if(lab.done.size===lab.steps.length)lab.finished=true;
+    }
+    labPaint();
+    root.classList.remove("send");
+  },reducedMotion()?0:1000);
+}
+function reducedMotion(){return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}
+function labShowFix(){
+  const body=$("#fix-body");
+  if(body&&!body.classList.contains("open"))toggleFixBody();
+  const banner=document.querySelector(".fix-banner");
+  if(banner)banner.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function refreshDetailHead(i){
+  const f=current&&current.real[i];
+  if(!f)return;
+  const done=isFixed(current.id,f);
+  const btn=$("#fix-toggle"), badge=$("#detail-badge");
+  if(btn){btn.className=`btn ${done?"ghost":"sm"}`;btn.textContent=done?"✓ Oznaczono jako naprawione":"Oznacz jako naprawione"}
+  if(badge){badge.className=`badge ${done?"ok":f.tier}`;badge.textContent=done?"Naprawione":f.tier_label}
+}
+
+/* ODRZUCONE ALARMY: co program usunął z listy i dlaczego */
+function renderFiltered(v){
+  const r=current.filtered||[];
+  const total=r.length+current.real.length;
+  const groups=new Map();
+  r.forEach(f=>{const k=f.reason||"inny powód";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(f)});
+  const sorted=[...groups].sort((a,b)=>b[1].length-a[1].length);
+  const capital=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  v.innerHTML=`${olderScanBanner()}
+    <div class="glass filtered-intro">
+      <b class="big">${r.length}</b>
+      <p>${total?Math.round(r.length/total*100):0}% ostrzeżeń program uznał za nieistotne. Nie musisz się nimi zajmować.</p>
+    </div>
+    <div class="list">${r.length
+      ?sorted.map(([reason,items])=>`<div class="group-head"><span>${esc(capital(reason))}</span><b>${items.length}</b></div>${items.map(filteredRow).join("")}`).join("")
+      :'<div class="empty">Nic nie zostało odrzucone.</div>'}</div>`;
+}
+function filteredRow(f){
+  const pi=paramInfo(f);
+  return `<div class="row static">
+    <div class="row-ico neutral">${categoryIcon(f.category)}</div>
+    <div class="t"><b>${esc(f.name)}</b><span class="row-sub"><code>${esc(formatPlace(stripParam(f.path)))}</code>${pi?` · ${esc(pi.label)}`:""}</span></div>
+    <span class="badge ${f.verdict_key==="fp"?"fp":"noise"}">${esc(f.verdict)}</span>
+  </div>`;
+}
+
+const MODE_LABEL={baseline:"Szybki przegląd",focused:"Dokładny przegląd",full:"Pełny przegląd"};
+const modeLabel=m=>MODE_LABEL[m]||"";
+const baseName=p=>String(p||"").split(/[\\/]/).pop();
+function scanLabel(s){return `${s.mode?modeLabel(s.mode)+" · ":""}${fmtRelative(s.created_at)}`}
+function openThreatsBy(kind){
+  threatFilter="all";threatPillar="";threatQuery="";
+  threatStatusFilter=kind==="todo"?"todo":"all";
+  threatGroup=kind==="path"?"path":"priority";
+  go("threats");
+}
+function olderScanBanner(){
+  if(!current||!current.latest_id||current.latest_id===current.id)return "";
+  const when=[modeLabel(current.mode),fmtRelative(current.created_at)].filter(Boolean).join(", ");
+  return `<div class="older-scan">${ICONS.clock}<span>Oglądasz starszy skan (${esc(when)}).</span><button type="button" class="btn sm" onclick="openScan(${current.latest_id})">Wróć do najnowszego</button></div>`;
+}
+
+/* Okna dialogowe w stylu Liquid Glass zamiast systemowych okien przeglądarki. */
+function openModal(html){
+  const m=$("#modal");
+  m.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">${html}</div>`;
+  m.hidden=false;
+  requestAnimationFrame(()=>m.classList.add("show"));
+  return m;
+}
+function closeModal(){
+  const m=$("#modal");
+  m.classList.remove("show");
+  setTimeout(()=>{m.hidden=true;m.innerHTML=""},180);
+}
+function askConfirm({title,text,ok="Usuń",cancel="Anuluj",danger=true}){
+  return new Promise(resolve=>{
+    const m=openModal(`<div class="modal-ico ${danger?"danger":""}">${danger?ICONS.trash:ICONS.info}</div>
+      <h3 id="modal-title">${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-answer="0">${esc(cancel)}</button><button type="button" class="btn ${danger?"danger":""}" data-answer="1">${esc(ok)}</button></div>`);
+    const finish=answer=>{document.removeEventListener("keydown",onKey);closeModal();resolve(answer)};
+    const onKey=e=>{if(e.key==="Escape")finish(false)};
+    document.addEventListener("keydown",onKey);
+    m.onclick=e=>{
+      if(e.target===m)return finish(false);
+      const b=e.target.closest("[data-answer]");
+      if(b)finish(b.dataset.answer==="1");
+    };
+    m.querySelector('[data-answer="1"]').focus();
+  });
+}
+function showTextDialog(title,text){
+  const m=openModal(`<div class="modal-ico">${ICONS.copy}</div><h3 id="modal-title">${esc(title)}</h3>
+    <p>Zaznacz tekst i skopiuj go.</p><textarea readonly>${esc(text)}</textarea>
+    <div class="modal-actions"><button type="button" class="btn" data-close>Zamknij</button></div>`);
+  const finish=()=>{document.removeEventListener("keydown",onKey);closeModal()};
+  const onKey=e=>{if(e.key==="Escape")finish()};
+  document.addEventListener("keydown",onKey);
+  m.onclick=e=>{if(e.target===m||e.target.closest("[data-close]"))finish()};
+  const area=m.querySelector("textarea");area.focus();area.select();
+}
+function fieldError(name,message){
+  const box=$(`#${name}-error`), field=$(`#${name}`);
+  if(box){box.textContent=message||"";box.classList.toggle("show",!!message)}
+  const wrap=field&&field.closest(".url-row,.consent-box");
+  if(wrap)wrap.classList.toggle("invalid",!!message);
+}
+function fieldOk(name){fieldError(name,"")}
+
+/* WSZYSTKIE OSTRZEŻENIA: do naprawy i odrzucone na jednej liście */
+function renderAlerts(v){
+  const real=current.real, dropped=current.filtered||[];
+  v.innerHTML=`${olderScanBanner()}
+    <div class="alerts-summary">
+      <div class="glass as-item bad" onclick="openThreatsBy('all')"><b>${real.length}</b><span>do naprawy</span></div>
+      <div class="glass as-item ok" onclick="go('filtered')"><b>${dropped.length}</b><span>odrzucone jako nieistotne</span></div>
+    </div>
+    <div class="list">
+      <div class="group-head"><span>Do naprawy</span><b>${real.length}</b></div>
+      ${real.map((f,i)=>threatRow(f,i)).join("")||'<div class="empty">Nic do naprawy.</div>'}
+      <div class="group-head"><span>Odrzucone</span><b>${dropped.length}</b></div>
+      ${dropped.map(filteredRow).join("")||'<div class="empty">Nic nie zostało odrzucone.</div>'}
+    </div>`;
+}
+
+/* Podpis słupka: data, a gdy wszystkie skany są z jednego dnia, godzina. */
+function barLabel(x,list){
+  const day=t=>fmtShortDate(t);
+  const sameDay=list.every(y=>day(y.created_at)===day(x.created_at));
+  const d=new Date(x.created_at);
+  if(sameDay&&!isNaN(d))return d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+  return day(x.created_at)||("#"+x.id);
+}
 
 function cleanHost(u){
   return String(u||"").replace(/^https?:\/\//i,"").replace(/\/+$/,"").replace(/^host\.docker\.internal/i,"localhost");
@@ -1324,6 +2174,10 @@ function pluralZadania(n){
 }
 
 const ICONS={
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  incognito:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11h20"/><path d="M5 11l1.6-5.2A2 2 0 0 1 8.5 4.4h7a2 2 0 0 1 1.9 1.4L19 11"/><circle cx="7" cy="16.5" r="2.8"/><circle cx="17" cy="16.5" r="2.8"/><path d="M9.8 16.5h4.4"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
   code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
   eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -1442,12 +2296,6 @@ function formatChannelHuman(f){
   if(isPost)return isHttps?"Formularz (HTTPS)":"Formularz (HTTP)";
   return isHttps?"Szyfrowana strona (HTTPS)":"Zwykłe połączenie (HTTP)";
 }
-function confidenceLabelHuman(pct){
-  if(pct>=90)return "bardzo wysoka";
-  if(pct>=70)return "wysoka";
-  if(pct>=50)return "średnia — warto sprawdzić";
-  return "wstępna — warto potwierdzić";
-}
 
 let msgTimer=null, msgKind="";
 function scheduleMsgHide(ms){
@@ -1460,7 +2308,7 @@ function setMsg(kind,html){
   clearTimeout(msgTimer);msgTimer=null;
   msgKind=kind;
   const ico=kind==="ok"?'<span class="msg-ico">✓</span>':(kind==="err"?'<span class="msg-ico">!</span>':"");
-  const closeBtn=kind==="info"?"":'<button type="button" class="msg-close" onclick="clearMsg()" aria-label="Zamknij powiadomienie">×</button>';
+  const closeBtn='<button type="button" class="msg-close" onclick="clearMsg()" aria-label="Zamknij powiadomienie">×</button>';
   m.innerHTML=`${ico}<div class="msg-body">${html}</div>${closeBtn}`;
   m.className="msg show "+kind;
   m.onmouseenter=()=>{if(msgKind!=="info"){clearTimeout(msgTimer);msgTimer=null}};
@@ -1482,7 +2330,7 @@ function go(v,extra){
   if(v==="scan"&&typeof extra==="string")scanDraft.url=cleanHost(extra);
   if(v==="threats"&&typeof extra==="string"){threatPillar=extra;threatFilter="all"}
   else if(v!=="threats"&&v!=="detail"){threatPillar=""}
-  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===(v==="detail"?"threats":v)));
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===(({detail:"threats",filtered:"dash",alerts:"dash"})[v]||v)));
   render();
 }
 
@@ -1492,6 +2340,56 @@ function openNewScan(prefillUrl=""){
   scanDraft.ajax=!!prefs.ajax;
   go("scan");
   setTimeout(()=>{const inp=$("#url");if(inp){inp.focus();if(prefillUrl)inp.select()}},30);
+}
+
+function liveBannerTextHtml(j){
+  const modeName=(MODE_META[j.mode]||MODE_META.baseline).short;
+  const st=j.status?` — ${esc(j.status)}`:"";
+  return `Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName})${st} Możesz swobodnie przeglądać inne zakładki — wyniki pojawią się automatycznie.`;
+}
+function liveBannerHtml(j){
+  const stopping=!!j.cancelling;
+  return `<div class="scan-live-info"><span class="spin"></span><span id="scan-live-text">${liveBannerTextHtml(j)}</span></div>
+    <button type="button" class="btn danger sm" id="scan-live-stop" onclick="cancelActiveScan()" ${stopping?"disabled":""}>${stopping?"Przerywanie…":"Przerwij skan"}</button>`;
+}
+function updateLiveBanner(j){
+  const liveBox=$("#scan-live-banner");
+  if(!liveBox)return;
+  liveBox.style.display="flex";
+  const txt=$("#scan-live-text"), stopBtn=$("#scan-live-stop");
+  if(!txt||!stopBtn){
+    liveBox.innerHTML=liveBannerHtml(j);
+    return;
+  }
+  const nextTxt=liveBannerTextHtml(j);
+  if(txt.innerHTML!==nextTxt)txt.innerHTML=nextTxt;
+  const stopping=!!j.cancelling;
+  stopBtn.disabled=stopping;
+  stopBtn.textContent=stopping?"Przerywanie…":"Przerwij skan";
+}
+async function cancelActiveScan(){
+  if(!liveJob||liveJob.state!=="running"||liveJob.cancelling)return;
+  const host=cleanHost(liveJob.target);
+  const ok=await askConfirm({
+    title:"Przerwać trwający skan?",
+    text:`Skanowanie strony ${host} zostanie natychmiast zatrzymane, a częściowe wyniki nie zostaną zapisane.`,
+    ok:"Przerwij skan",
+    cancel:"Kontynuuj skan",
+    danger:true,
+  });
+  if(!ok||!liveJob||liveJob.state!=="running")return;
+  try{
+    liveJob.cancelling=true;
+    liveJob.status="Przerywanie skanowania…";
+    updateIsland();
+    updateLiveBanner(liveJob);
+    await api("/api/scan/cancel",{method:"POST"});
+    setMsg("info",'<span class="spin"></span><span>Przerywanie skanowania i zatrzymywanie kontenera…</span>');
+  }catch(err){
+    if(liveJob)liveJob.cancelling=false;
+    updateIsland();
+    setMsg("err",esc(err.message));
+  }
 }
 
 function poll(){
@@ -1505,30 +2403,119 @@ function poll(){
     const rescanBtn=$("#btn-rescan");
     if(rescanBtn)rescanBtn.disabled=j.state==="running";
     if(j.state==="running"){
-      const modeName=(MODE_META[j.mode]||MODE_META.baseline).short;
-      const st=j.status?` — ${esc(j.status)}`:"";
-      setMsg("info",`<span class="spin"></span><span>Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName})${st} Możesz przeglądać inne zakładki — wyniki pojawią się automatycznie.</span>`);
+      setTabStatus("scanning");
+      updateLiveBanner(j);
     }else{
       clearInterval(polling);polling=null;
       liveJob=null;
       updateIsland();
+      const liveBox=$("#scan-live-banner");
+      if(liveBox)liveBox.style.display="none";
       if(j.state==="done"){
+        setTabStatus("done");
         if(prefs.sound)playDoneSound();
         sendDoneNotification(j.target);
-        setMsg("ok","Gotowe! Analiza zakończyła się pomyślnie — zaktualizowano Pulpit kondycji.");
+        setMsg("ok","Skan zakończony — zaktualizowano Pulpit.");
         cachedStatus=null;
         await load(j.scan_id);
         fetchStatusAsync(true);
         go("dash");
+      }else if(j.state==="cancelled"){
+        setTabStatus("idle");
+        setMsg("ok","Skanowanie zostało przerwane.");
       }else if(j.state==="error"){
+        setTabStatus("error");
         setMsg("err",esc(j.error));
       }else{
+        setTabStatus("idle");
         clearMsg();
       }
     }
   };
   tick();polling=setInterval(tick,1500);
 }
+
+/* Animacja tytułu i ikony karty przeglądarki (INŻYNIER + przechodzące kropeczki i radar podczas skanu) */
+const TAB_TITLE_BASE="INŻYNIER";
+const TAB_SCAN_FRAMES=[
+  "INŻYNIER ●○○ Trwa skanowanie",
+  "INŻYNIER ○●○ Trwa skanowanie",
+  "INŻYNIER ○○● Trwa skanowanie",
+  "INŻYNIER ○●○ Trwa skanowanie",
+];
+let tabAnimTimer=null, tabResetTimer=null, tabFrame=0, tabState="idle", tabResetOnVisible=false;
+function _applyFaviconHref(pngHref,icoHref){
+  const el=$("#tab-favicon"), ico=$("#tab-favicon-ico");
+  if(el)el.href=pngHref;
+  if(ico)ico.href=icoHref||pngHref;
+}
+function _setFavicon(svg){
+  if(!svg){_applyFaviconHref("/favicon.png?v=3","/favicon.ico?v=3");return}
+  const img=new Image();
+  img.onload=()=>{
+    try{
+      const c=document.createElement("canvas");
+      c.width=64;c.height=64;
+      c.getContext("2d").drawImage(img,0,0,64,64);
+      const png=c.toDataURL("image/png");
+      _applyFaviconHref(png,png);
+    }catch(_){}
+  };
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+function _favIdle(){return null}
+function _favScan(step){
+  const deg=(step%4)*90;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#1e3a8a"/><circle cx="32" cy="32" r="18" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5"/><g transform="rotate(${deg} 32 32)"><path d="M32 14 A18 18 0 0 1 50 32" fill="none" stroke="#60a5fa" stroke-width="5.5" stroke-linecap="round"/><circle cx="50" cy="32" r="4" fill="#fff"/></g><circle cx="32" cy="32" r="4.5" fill="#93c5fd"/></svg>`;
+}
+function _favDone(){
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#16a34a"/><path d="M20 33l8 8 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function _favError(){
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#dc2626"/><path d="M32 19v16" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="45" r="3.6" fill="#fff"/></svg>`;
+}
+function setTabStatus(state){
+  if(state==="scanning"&&tabState==="scanning")return;
+  clearInterval(tabAnimTimer);tabAnimTimer=null;
+  clearTimeout(tabResetTimer);tabResetTimer=null;
+  tabResetOnVisible=false;
+  tabState=state;
+  if(state==="scanning"){
+    tabFrame=0;
+    if(reducedMotion()){
+      document.title=`${TAB_TITLE_BASE} · Trwa skanowanie`;
+      _setFavicon(_favScan(0));
+      return;
+    }
+    const step=()=>{
+      document.title=TAB_SCAN_FRAMES[tabFrame%TAB_SCAN_FRAMES.length];
+      _setFavicon(_favScan(tabFrame));
+      tabFrame++;
+    };
+    step();
+    tabAnimTimer=setInterval(step,480);
+  }else if(state==="done"){
+    document.title=`${TAB_TITLE_BASE} ✓ Skan gotowy`;
+    _setFavicon(_favDone());
+    if(document.hidden)tabResetOnVisible=true;
+    else tabResetTimer=setTimeout(()=>setTabStatus("idle"),7000);
+  }else if(state==="error"){
+    document.title=`${TAB_TITLE_BASE} ⚠ Błąd skanu`;
+    _setFavicon(_favError());
+    if(document.hidden)tabResetOnVisible=true;
+    else tabResetTimer=setTimeout(()=>setTabStatus("idle"),6000);
+  }else{
+    document.title=TAB_TITLE_BASE;
+    _setFavicon(_favIdle());
+  }
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&tabResetOnVisible){
+    tabResetOnVisible=false;
+    clearTimeout(tabResetTimer);
+    tabResetTimer=setTimeout(()=>setTabStatus("idle"),3500);
+  }
+});
 
 async function load(id){current=await api("/api/scans/"+id)}
 
@@ -1543,7 +2530,7 @@ async function init(){
 }
 
 function onIslandClick(){
-  if(liveJob){return}
+  if(liveJob){go("scan");return}
   if(!current){openNewScan();return}
   if(view==="dash")go("threats");
   else go("dash");
@@ -1551,19 +2538,36 @@ function onIslandClick(){
 
 function updateIsland(){
   const island=$("#dynamic-island"), pulse=$("#tb-pulse"), agentTxt=$("#tb-agent-text");
+  const stopBtn=$("#tb-stop-btn"), stopLbl=$("#tb-stop-label");
   if(!island)return;
   if(liveJob&&liveJob.state==="running"){
+    const modeName=(MODE_META[liveJob.mode]||MODE_META.baseline).short;
+    const subText=liveJob.status||modeName;
+    const stopping=!!liveJob.cancelling;
     if(pulse)pulse.className="pulse-dot busy";
-    if(agentTxt)agentTxt.textContent="Trwa sprawdzanie…";
+    if(agentTxt)agentTxt.textContent=stopping?"Przerywanie…":"Trwa skanowanie";
+    if(stopBtn){stopBtn.style.display="inline-flex";stopBtn.disabled=stopping}
+    if(stopLbl)stopLbl.textContent=stopping?"Przerywanie…":"Przerwij";
     island.style.display="";
-    island.innerHTML=`
+    island.classList.add("scanning");
+    island.title=`Skanowanie w toku: ${cleanHost(liveJob.target)} — ${subText}`;
+    const nextIsland=`
       <span class="di-dot blue"></span>
       <span class="di-main">Sprawdzam ${esc(cleanHost(liveJob.target))}</span>
-      <span class="di-tag blue">W toku</span>
+      <span class="di-tag blue">${stopping?"Przerywanie":"W toku"}</span>
       <span class="di-sep">·</span>
-      <span class="di-sub">Analiza strony</span>`;
+      <span class="di-sub">${esc(subText)}</span>`;
+    if(island.dataset.lastHtml!==nextIsland){
+      island.dataset.lastHtml=nextIsland;
+      island.innerHTML=nextIsland;
+    }
     return;
   }
+  island.dataset.lastHtml="";
+  if(stopBtn){stopBtn.style.display="none";stopBtn.disabled=false}
+  if(stopLbl)stopLbl.textContent="Przerwij";
+  island.classList.remove("scanning");
+  island.title="Kliknij, aby przejść między Pulpitem a zakładką Zacznij naprawę";
   if(pulse)pulse.className="pulse-dot";
   if(agentTxt)agentTxt.textContent="System gotowy";
 
@@ -1584,7 +2588,7 @@ function updateIsland(){
     island.style.display="";
     island.innerHTML=`
       <span class="di-dot blue"></span>
-      <span class="di-main">Nowe sprawdzenie strony</span>
+      <span class="di-main">Nowy skan</span>
       <span class="di-tag blue">Gotowy</span>`;
     return;
   }
@@ -1594,7 +2598,7 @@ function updateIsland(){
     island.style.display="";
     island.innerHTML=`
       <span class="di-dot ok"></span>
-      <span class="di-main">Archiwum badań</span>
+      <span class="di-main">Historia skanów</span>
       <span class="di-tag ok">${cnt} ${skanWord}</span>`;
     return;
   }
@@ -1627,14 +2631,16 @@ function updateIsland(){
 function updateChrome(){
   const sub=$("#subtitle"), actions=$("#head-actions");
   const titles={
-    dash:"Pulpit kondycji",
+    dash:"Pulpit",
     threats:"Zacznij naprawę",
     scan:"Nowy skan strony",
     history:"Historia i raporty",
     settings:"Ustawienia",
     detail:"Szczegóły zagrożenia",
+    filtered:"Odrzucone alarmy",
+    alerts:"Wszystkie ostrzeżenia",
   };
-  $("#title").textContent=titles[view]||"Pulpit kondycji";
+  $("#title").textContent=titles[view]||"Pulpit";
 
   const badge=$("#nav-threat-badge");
   if(current){
@@ -1650,30 +2656,39 @@ function updateChrome(){
 
   if(view==="detail"){
     sub.style.display="none";
-    actions.innerHTML=`<button type="button" class="btn ghost" onclick="window.print()">Eksport PDF</button>`;
+    actions.innerHTML=current?`<a class="btn ghost" href="/api/scans/${current.id}/report.pdf" download>Eksport PDF</a>`:"";
   }else if(view==="scan"){
     sub.style.display="block";
-    sub.textContent="Wpisz adres swojej strony, wybierz rodzaj badania i sprawdź jej bezpieczeństwo";
+    sub.textContent="Wpisz adres strony, wybierz tryb skanu i uruchom";
     actions.innerHTML="";
   }else if(view==="history"){
     sub.style.display="block";
-    sub.textContent="Archiwum wszystkich skanów z podglądem raportu HTML i zapisem PDF";
-    actions.innerHTML=`<button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Nowy skan</button>`;
+    sub.textContent="Wszystkie skany z raportem HTML, eksportem i importem PDF";
+    actions.innerHTML=`<button type="button" class="btn ghost" onclick="triggerPdfImport()">${ICONS.upload} Importuj z PDF</button><button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Nowy skan</button>`;
   }else if(view==="settings"){
     sub.style.display="block";
-    sub.textContent="Wygląd aplikacji, domyślne parametry badań, powiadomienia i kopia danych";
+    sub.textContent="Wygląd, ustawienia skanu i dane";
     actions.innerHTML="";
+  }else if(view==="alerts"){
+    sub.style.display="block";
+    sub.textContent=current?`${cleanHost(current.target)} · wszystko, co zgłosił skaner`:"Brak aktywnego skanu";
+    actions.innerHTML=`<button type="button" class="btn ghost" onclick="go('dash')">← Pulpit</button>`;
+  }else if(view==="filtered"){
+    sub.style.display="block";
+    sub.textContent=current?`${cleanHost(current.target)} · alarmy, których nie musisz naprawiać`:"Brak aktywnego skanu";
+    actions.innerHTML=`<button type="button" class="btn ghost" onclick="go('dash')">← Pulpit</button>`;
   }else if(view==="threats"){
     sub.style.display="block";
     sub.textContent=current?`${cleanHost(current.target)} · odhaczaj naprawione rzeczy i kliknij dowolną, aby zobaczyć instrukcję`:"Brak aktywnego skanu";
-    actions.innerHTML=current?`<button type="button" class="btn ghost" onclick="copyAllPlan()">${ICONS.copy} Kopiuj listę poprawek</button><button type="button" class="btn ghost" onclick="window.print()">PDF</button>`:"";
+    actions.innerHTML=current?`<button type="button" class="btn ghost" onclick="copyAllPlan()">${ICONS.copy} Kopiuj listę zadań</button><a class="btn ghost" href="/api/scans/${current.id}/report.pdf" download>PDF</a>`:"";
   }else{
     sub.style.display="block";
-    sub.textContent=current?`${cleanHost(current.target)} · ostatnie badanie: ${fmtRelative(current.created_at)}`:"Dodaj pierwszą stronę, aby ocenić jej kondycję";
+    sub.textContent=current?`${cleanHost(current.target)} · ${scanLabel(current)}`:"Dodaj pierwszą stronę, żeby ją sprawdzić";
     actions.innerHTML=current
       ? `<button type="button" class="btn ghost" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>
          <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current.target)">${ICONS.refresh} Skanuj ponownie</button>`
-      : `<button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>`;
+      : `<button type="button" class="btn ghost" onclick="triggerPdfImport()">${ICONS.upload} Importuj z PDF</button>
+         <button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>`;
   }
 }
 
@@ -1688,17 +2703,22 @@ function render(){
       <b style="font-size:18px;color:var(--fg);display:block;margin-bottom:6px">Witaj w ${APP_SHORT}!</b>
       <div style="font-size:12.5px;color:var(--muted-strong);max-width:620px;margin:0 auto 14px">${esc(APP_FULL)}</div>
       <div class="guide-steps">
-        <div class="guide-step"><span class="step-num">1</span><b>Uruchom Nowy skan</b><span>Podaj adres swojej strony i wybierz zakres badania</span></div>
-        <div class="guide-step"><span class="step-num">2</span><b>Sprawdź Pulpit kondycji</b><span>Zobaczysz prostą ocenę A–F, podsumowanie badania i 4 obszary ochrony</span></div>
-        <div class="guide-step"><span class="step-num">3</span><b>Zacznij naprawę</b><span>Odhaczaj poprawki krok po kroku albo wyślij gotowy opis informatykowi</span></div>
+        <div class="guide-step"><span class="step-num">1</span><b>Uruchom Nowy skan</b><span>Podaj adres strony i wybierz tryb skanu</span></div>
+        <div class="guide-step"><span class="step-num">2</span><b>Sprawdź Pulpit</b><span>Zobaczysz ocenę A–F, podsumowanie skanu i obszary z problemami</span></div>
+        <div class="guide-step"><span class="step-num">3</span><b>Zacznij naprawę</b><span>Odhaczaj kolejne zadania albo wyślij opis informatykowi</span></div>
       </div>
-      <div style="margin-top:22px"><button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Rozpocznij pierwszy skan</button></div>
+      <div style="margin-top:22px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Rozpocznij pierwszy skan</button>
+        <button type="button" class="btn ghost" onclick="triggerPdfImport()">${ICONS.upload} Importuj raport PDF</button>
+      </div>
     </div>`;
     return;
   }
   if(view==="dash")return renderDash(v);
   if(view==="threats")return renderThreats(v);
   if(view==="detail")return renderDetail(v,detailIdx);
+  if(view==="filtered")return renderFiltered(v);
+  if(view==="alerts")return renderAlerts(v);
 }
 
 /* Obliczenie Indeksu Bezpieczeństwa (0–100 pkt) + ocena A+..F */
@@ -1723,7 +2743,7 @@ function renderDash(v){
   const r=current.real, totalReal=r.length;
   const doneCount=fixedCountFor(current);
   const remaining=Math.max(0,totalReal-doneCount);
-  const rawTotal=totalReal+(current.noise_count||0);
+  const rawTotal=current.total_alerts??(totalReal+(current.noise_count||0));
   const noisePct=rawTotal>0?Math.round(((current.noise_count||0)/rawTotal)*100):0;
   const health=computeHealth(current);
   const pathsCount=current.unique_paths_count||new Set(r.map(f=>f.path)).size||1;
@@ -1731,8 +2751,8 @@ function renderDash(v){
 
   /* Trend porównania z poprzednim skanem TEJ SAMEJ strony */
   const hist=current.history||[];
-  const sameSitePrev=hist.filter(x=>cleanHost(x.target)===cleanHost(current.target)&&x.id<current.id).slice(-1)[0];
-  let trendChip=`<span class="hchip">Pierwsze badanie tej strony</span>`;
+  const sameSitePrev=current.previous||hist.filter(x=>cleanHost(x.target)===cleanHost(current.target)&&x.id<current.id).slice(-1)[0];
+  let trendChip=`<span class="hchip">Pierwszy skan tej strony</span>`;
   if(sameSitePrev){
     const diff=totalReal-sameSitePrev.real;
     if(diff<0)trendChip=`<span class="hchip good">↓ ${Math.abs(diff)} mniej niż poprzednio</span>`;
@@ -1769,12 +2789,12 @@ function renderDash(v){
         return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń">
           <span class="bar-num">${x.real}</span>
           <div class="bar-track"><div class="bar-stick" style="height:${hPct}%"></div></div>
-          <span class="bar-lbl">${esc(fmtShortDate(x.created_at)||("#"+x.id))}</span>
+          <span class="bar-lbl">${esc(barLabel(x,recentHist))}</span>
         </div>`;
       }).join("")
     : `<div class="empty" style="padding:18px">Brak historii skanów</div>`;
 
-  v.innerHTML=`
+  v.innerHTML=`${olderScanBanner()}
     <div class="glass hero-glass">
       <div class="score-ring" style="background:conic-gradient(${health.color} ${health.score}%, rgba(148,163,184,.22) 0)">
         <div class="score-inner">
@@ -1796,37 +2816,37 @@ function renderDash(v){
 
       <div class="hero-cta">
         <button type="button" class="btn" onclick="go('threats')">
-          ${remaining>0?`Zacznij naprawę (${remaining}) →`:"Zobacz listę poprawek →"}
+          ${remaining>0?`Zacznij naprawę (${remaining}) →`:"Zobacz listę zadań →"}
         </button>
       </div>
     </div>
 
     <div class="section-label">
       <h2>Jak sprawdziliśmy Twoją stronę</h2>
-      <span>4 proste kroki, które wykonał za Ciebie program</span>
+      <span>Kliknij kafelek, aby zobaczyć szczegóły</span>
     </div>
     <div class="agents-grid">
-      <div class="glass agent-card">
+      <div class="glass agent-card clickable" onclick="openThreatsBy('path')" title="Zadania pogrupowane według podstron">
         <div class="agent-top">
           <div class="agent-ico">${ICONS.radar}</div>
           <span class="agent-pill">Gotowe</span>
         </div>
-        <div class="agent-name">Przejrzane podstrony</div>
+        <div class="agent-name">Podstrony z uwagami</div>
         <div class="agent-val">${pathsCount}</div>
-        <div class="agent-sub">Zbadanych zakładek i adresów · ${isHttps?"bezpieczne połączenie HTTPS":"zwykłe połączenie HTTP"}</div>
+        <div class="agent-sub">Miejsca, w których skaner coś znalazł · ${isHttps?"bezpieczne połączenie HTTPS":"zwykłe połączenie HTTP"}</div>
       </div>
 
-      <div class="glass agent-card">
+      <div class="glass agent-card clickable" onclick="go('alerts')" title="Wszystko, co zgłosił skaner">
         <div class="agent-top">
           <div class="agent-ico orange">${ICONS.shield}</div>
           <span class="agent-pill">Gotowe</span>
         </div>
         <div class="agent-name">Sprawdzone ostrzeżenia</div>
         <div class="agent-val">${rawTotal}</div>
-        <div class="agent-sub">Wszystkich potencjalnych uwag znalezionych na Twojej stronie</div>
+        <div class="agent-sub">Wszystko, co zgłosił skaner</div>
       </div>
 
-      <div class="glass agent-card">
+      <div class="glass agent-card clickable" onclick="go('filtered')" title="Zobacz, które alarmy zostały odrzucone">
         <div class="agent-top">
           <div class="agent-ico green">${ICONS.filter}</div>
           <span class="agent-pill">-${noisePct}% zbędnych</span>
@@ -1836,7 +2856,7 @@ function renderDash(v){
         <div class="agent-sub">Nieistotnych uwag, którymi nie musisz się przejmować</div>
       </div>
 
-      <div class="glass agent-card clickable" onclick="go('threats')" title="Przejdź do zakładki Zacznij naprawę">
+      <div class="glass agent-card clickable" onclick="openThreatsBy('todo')" title="Zadania, które zostały do zrobienia">
         <div class="agent-top">
           <div class="agent-ico ${remaining?"red":"green"}">${ICONS.spark}</div>
           <span class="agent-pill">${doneCount}/${totalReal} gotowe</span>
@@ -1850,15 +2870,15 @@ function renderDash(v){
     <div class="dash-split">
       <div class="glass glass-panel">
         <div class="panel-head">
-          <h3>4 obszary ochrony strony</h3>
-          <small>Kliknij obszar, aby przejść do jego poprawek</small>
+          <h3>Gdzie są problemy</h3>
+          <small>Kliknij obszar, żeby zobaczyć, co w nim naprawić</small>
         </div>
         <div class="pillars-grid">${pillarCards}</div>
       </div>
 
       <div class="glass glass-panel">
         <div class="panel-head">
-          <h3>Historia wykryć w czasie</h3>
+          <h3>Poprzednie skany tej strony</h3>
           <small>Kliknij słupek, aby otworzyć dany skan</small>
         </div>
         <div class="chart-wrap">
@@ -1872,9 +2892,9 @@ function renderDash(v){
    TAB 2: PLAN NAPRAWCZY (INTERAKTYWNA CHECKLISTA ZADAŃ)
    ====================================================== */
 function formatRowSub(f){
-  const place=formatPlace(f.path?f.path.replace(/\s*\[.*\]$/,""):"/");
-  if(f.param)return `<code>${esc(place)}</code> · pole formularza „${esc(f.param)}”`;
-  return `<code>${esc(place)}</code> · ${esc(categoryPlainType(f.category))}`;
+  const place=formatPlace(stripParam(f.path));
+  const pi=paramInfo(f);
+  return `<code>${esc(place)}</code> · ${esc(pi?pi.label:categoryPlainType(f.category))}`;
 }
 
 function threatRow(f,i){
@@ -1939,7 +2959,7 @@ function renderThreats(v){
     listHtml=`<div class="list">${filtered.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`;
   }
 
-  v.innerHTML=`
+  v.innerHTML=`${olderScanBanner()}
     <div class="glass progress-glass">
       <div class="prog-main">
         <div class="prog-head">
@@ -1979,22 +2999,27 @@ function setThreatFilter(k){threatFilter=k;renderThreats($("#view"))}
 function setThreatStatus(k){threatStatusFilter=k;renderThreats($("#view"))}
 function setThreatGroup(g){threatGroup=g;renderThreats($("#view"))}
 function clearThreatPillar(){threatPillar="";renderThreats($("#view"))}
-function setThreatQuery(val){threatQuery=val;renderThreats($("#view"))}
+function setThreatQuery(val){
+  threatQuery=val;
+  renderThreats($("#view"));
+  const box=$(".search-box");
+  if(box){box.focus();box.setSelectionRange(val.length,val.length)}
+}
 
 function copyAllPlan(){
   if(!current)return;
   const todo=current.real.filter(f=>!isFixed(current.id,f));
   if(!todo.length){setMsg("ok","Wszystkie zadania są już oznaczone jako naprawione!");return}
   const lines=[
-    `Lista poprawek bezpieczeństwa dla strony ${cleanHost(current.target)} (wygenerowano w ${APP_SHORT}):`,
+    `Lista zadań bezpieczeństwa dla strony ${cleanHost(current.target)} (${APP_SHORT}):`,
     `Pozostało do poprawy: ${todo.length} pozycji`,
     ``,
     ...todo.map((f,i)=>`${i+1}. [${f.tier_label.toUpperCase()}] ${f.title}\n   Gdzie: ${f.uri||f.path}${f.param?` (parametr: ${f.param})`:""}\n   Technicznie: ${f.name}${f.cwe?` (CWE-${f.cwe})`:""}\n   Jak naprawić: ${f.solution||"Sprawdź ustawienia bezpieczeństwa."}`),
   ].join("\n\n");
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(lines).then(()=>setMsg("ok",`Skopiowano listę poprawek (${todo.length} pozycji) — możesz wkleić ją informatykowi.`));
+    navigator.clipboard.writeText(lines).then(()=>setMsg("ok",`Skopiowano listę zadań (${todo.length}) — możesz wkleić ją informatykowi.`));
   }else{
-    prompt("Skopiuj listę poprawek:",lines);
+    showTextDialog("Lista zadań",lines);
   }
 }
 
@@ -2004,29 +3029,34 @@ function copyAllPlan(){
 function renderNewScan(v){
   const mode=MODE_META[scanDraft.mode]?scanDraft.mode:"baseline";
   const meta=MODE_META[mode];
+  const running=!!(liveJob&&liveJob.state==="running");
   v.innerHTML=`
+    <div class="scan-live-banner" id="scan-live-banner" style="display:${running?"flex":"none"}">
+      ${running?liveBannerHtml(liveJob):""}
+    </div>
     <div class="glass scan-card">
-      <form id="form" autocomplete="off">
+      <form id="form" autocomplete="off" novalidate>
         <input type="hidden" id="mode" value="${mode}">
 
         <div class="step-label"><span class="step-num">1</span> Wpisz adres strony internetowej</div>
         <div class="url-row">
-          <input type="text" id="url" value="${esc(scanDraft.url)}" placeholder="np. mojafirma.pl, https://sklep.pl albo localhost:3000" spellcheck="false" required oninput="scanDraft.url=this.value">
+          <input type="text" id="url" value="${esc(scanDraft.url)}" placeholder="np. mojafirma.pl, https://sklep.pl albo localhost:3000" spellcheck="false" required oninput="scanDraft.url=this.value;fieldOk('url')">
         </div>
+        <div class="field-error" id="url-error"></div>
 
-        <div class="step-label"><span class="step-num">2</span> Wybierz rodzaj badania</div>
+        <div class="step-label"><span class="step-num">2</span> Wybierz tryb skanu</div>
         <div class="mode-grid">
           <button type="button" class="mode-card ${mode==="baseline"?"on":""}" onclick="selectScanMode('baseline')">
-            <div class="mode-card-top"><b>Szybki przegląd</b><span class="mode-tag safe">Bezpieczny · ~2 min</span></div>
-            <p>Ogląda stronę jak zwykły użytkownik. Sprawdza zabezpieczenia, certyfikat i ustawienia — niczego nie atakuje.</p>
+            <div class="mode-card-top"><b>Szybki przegląd</b><span class="mode-tag safe">Bez obciążenia · ~2 min</span></div>
+            <p>Ogląda stronę jak zwykły użytkownik i sprawdza ustawienia. Niczego nie zmienia.</p>
           </button>
           <button type="button" class="mode-card ${mode==="focused"?"on":""}" onclick="selectScanMode('focused')">
-            <div class="mode-card-top"><b>Test głównych luk</b><span class="mode-tag med">Kontrolowany atak · ~10 min</span></div>
-            <p>Sprawdza najważniejsze słabe punkty: formularze, bazę danych, prywatne pliki i niebezpieczne przekierowania.</p>
+            <div class="mode-card-top"><b>Dokładny przegląd</b><span class="mode-tag med">Lekkie obciążenie · ~10 min</span></div>
+            <p>Sprawdza też formularze, bazę danych, prywatne pliki i przekierowania.</p>
           </button>
           <button type="button" class="mode-card ${mode==="full"?"on":""}" onclick="selectScanMode('full')">
-            <div class="mode-card-top"><b>Pełny test ataku</b><span class="mode-tag hard">Pełny atak · ~25 min</span></div>
-            <p>Wykonuje kompletny zestaw symulowanych ataków na każdą znalezioną podstronę i formularz.</p>
+            <div class="mode-card-top"><b>Pełny przegląd</b><span class="mode-tag hard">Duże obciążenie · ~25 min</span></div>
+            <p>Sprawdza dokładnie każdą znalezioną podstronę i formularz.</p>
           </button>
         </div>
 
@@ -2038,20 +3068,21 @@ function renderNewScan(v){
         <div class="opts ${mode!=="baseline"?"show":""}">
           <label class="check-line">
             <input type="checkbox" id="ajax" ${scanDraft.ajax?"checked":""} onchange="scanDraft.ajax=this.checked">
-            <span><b>Zbadaj też dynamiczne zakładki strony</b> <span class="check-detail">(otwiera stronę w ukrytej przeglądarce i klika przyciski — przydatne dla nowoczesnych aplikacji, wydłuża czas badania o kilka minut)</span></span>
+            <span><b>Sprawdź też dynamiczne zakładki</b> <span class="check-detail">(dla sklepów i aplikacji — skan potrwa kilka minut dłużej)</span></span>
           </label>
         </div>
 
         <div class="step-label"><span class="step-num">3</span> Potwierdzenie zgody i start</div>
         <div class="consent-box">
           <label class="check-line">
-            <input type="checkbox" id="consent" ${scanDraft.consent?"checked":""} onchange="scanDraft.consent=this.checked" required>
+            <input type="checkbox" id="consent" ${scanDraft.consent?"checked":""} onchange="scanDraft.consent=this.checked;fieldOk('consent')" required>
             <span><b>Potwierdzam, że ta strona należy do mnie albo mam zgodę jej właściciela</b> <span class="check-detail">${esc(meta.consentDetail)}</span></span>
           </label>
         </div>
+        <div class="field-error" id="consent-error"></div>
 
         <div class="submit-bar">
-          <button class="${meta.btnClass}" id="go" type="submit">${esc(meta.btnText)}</button>
+          <button class="${meta.btnClass}" id="go" type="submit" ${running?"disabled":""}>${esc(meta.btnText)}</button>
         </div>
       </form>
     </div>`;
@@ -2061,14 +3092,20 @@ function renderNewScan(v){
 function selectScanMode(mode){scanDraft.mode=mode;renderNewScan($("#view"))}
 async function submitScanForm(e){
   e.preventDefault();
-  if(!$("#consent").checked){setMsg("err","Zaznacz najpierw pole zgody w kroku 3, aby potwierdzić, że możesz skanować tę stronę.");return}
+  fieldOk("url");fieldOk("consent");
+  if(!$("#url").value.trim()){fieldError("url","Wpisz adres strony, np. mojafirma.pl.");$("#url").focus();return}
+  if(!$("#consent").checked){fieldError("consent","Zaznacz zgodę, żeby rozpocząć skan.");return}
   try{
     const payload={url:$("#url").value,mode:scanDraft.mode,consent:true,ajax:!!scanDraft.ajax};
     if(prefs.spiderMin>0)payload.spider_minutes=prefs.spiderMin;
     if(prefs.scanMin>0)payload.max_scan_minutes=prefs.scanMin;
     await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    setMsg("ok","Rozpoczęto skanowanie — postęp widać na górnym pasku. Możesz swobodnie przeglądać inne zakładki.");
     poll();
-  }catch(err){setMsg("err",esc(err.message))}
+  }catch(err){
+    if(/adres|port|http/i.test(err.message))fieldError("url",err.message);
+    else setMsg("err",esc(err.message));
+  }
 }
 
 /* ======================================================
@@ -2091,7 +3128,7 @@ function copyDevMessage(i){
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(lines).then(()=>setMsg("ok","Skopiowano gotową wiadomość — możesz ją wkleić w mailu lub na czacie dla informatyka."));
   }else{
-    prompt("Skopiuj poniższą wiadomość dla informatyka:",lines);
+    showTextDialog("Wiadomość dla informatyka",lines);
   }
 }
 
@@ -2100,13 +3137,10 @@ function renderDetail(v,i){
   if(!f){go("threats");return}
   const channel=formatChannelHuman(f);
   const impacts=categoryImpacts(f.category);
-  const confPct=f.confidence_pct||75;
   const steps=categoryPlainSteps(f.category,f.solution);
   const subLine=`${categoryPlainType(f.category)} · ${channel}`;
   const done=isFixed(current.id,f);
-  const animReadyMsg=prefs.animApiKey
-    ?"Klucz API jest zapisany — w przyszłej wersji w tym miejscu wygeneruje się krótka animacja pokazująca działanie tego zagrożenia."
-    :"Tutaj w przyszłości pojawi się krótka animacja pokazująca krok po kroku, jak działa to zagrożenie. Swój klucz API możesz dodać w zakładce Ustawienia.";
+  const pi=paramInfo(f);
 
   v.innerHTML=`
     <div class="crumb">
@@ -2121,39 +3155,23 @@ function renderDetail(v,i){
         <h2>${esc(f.title)}</h2>
         <span class="detail-sub">${esc(subLine)}</span>
       </div>
-      <button type="button" class="btn ${done?"ghost":"sm"}" onclick="toggleFixed(null,${i})">
+      <button type="button" id="fix-toggle" class="btn ${done?"ghost":"sm"}" onclick="toggleFixed(null,${i})">
         ${done?"✓ Oznaczono jako naprawione":"Oznacz jako naprawione"}
       </button>
-      <span class="badge ${done?"ok":f.tier}">${done?"Naprawione":esc(f.tier_label)}</span>
+      <span class="badge ${done?"ok":f.tier}" id="detail-badge">${done?"Naprawione":esc(f.tier_label)}</span>
     </div>
 
     <div class="detail-grid">
-      <!-- Miejsce zarezerwowane na przyszłą animację prezentującą zagrożenie -->
-      <div class="anim-placeholder" id="threat-animation-slot" data-category="${esc(f.category||"other")}" data-rule="${esc(f.rule_id||"")}">
-        <div class="anim-caption-top">Zobacz, jak to działa</div>
-        <div class="anim-center">
-          <button type="button" class="anim-play" onclick="onAnimPlaceholderClick()" aria-label="Odtwórz animację zagrożenia">
-            ${ICONS.play}
-          </button>
-          <div class="anim-note" id="anim-note">${esc(animReadyMsg)}</div>
-        </div>
-        <div class="anim-time">0:12</div>
-      </div>
+      ${threatVisual(f)}
 
       <div class="glass det-card">
         <h4>Szczegóły wykrycia</h4>
         <div class="kv"><span class="kv-k">Rodzaj problemu</span><span class="kv-v">${esc(categoryPlainType(f.category))}</span></div>
         <div class="kv"><span class="kv-k">Gdzie wykryto</span><span class="kv-v mono red">${esc(formatPlace(f.path))}</span></div>
-        <div class="kv"><span class="kv-k">${f.param?"Pole formularza":"Czego dotyczy"}</span><span class="kv-v">${esc(f.param||f.name)}</span></div>
+        <div class="kv"><span class="kv-k">${pi?esc(pi.kind):"Czego dotyczy"}</span><span class="kv-v${pi?" mono":""}">${esc(pi?f.param:f.name)}</span></div>
         <div class="kv"><span class="kv-k">Połączenie</span><span class="kv-v">${esc(channel)}</span></div>
         <div class="kv"><span class="kv-k">Kiedy wykryto</span><span class="kv-v">${esc(fmtRelative(current.created_at))}</span></div>
-        <div class="conf-block">
-          <div class="conf-head">
-            <span class="kv-k">Pewność wykrycia <span style="font-size:11.5px">(${confidenceLabelHuman(confPct)})</span></span>
-            <span class="conf-pct">${confPct}%</span>
-          </div>
-          <div class="conf-track"><div class="conf-fill" style="width:${confPct}%"></div></div>
-        </div>
+        ${confidenceHtml(f)}
       </div>
     </div>
 
@@ -2205,8 +3223,8 @@ function renderDetail(v,i){
         </details>
       </div>
     </div>`;
+  startThreatVisual(f);
 }
-function onAnimPlaceholderClick(){const n=$("#anim-note");if(n)n.classList.toggle("show")}
 function toggleFixBody(){
   const b=$("#fix-body"), btn=$("#toggle-fix-btn");
   if(!b)return;
@@ -2221,7 +3239,7 @@ async function renderHistory(v){
   const list=await api("/api/scans");
   v.innerHTML=`
     <div class="section-label" style="margin-top:4px">
-      <h2>Wykonane skany i gotowe raporty</h2>
+      <h2>Wykonane skany</h2>
       <span>Łącznie: ${list.length}</span>
     </div>
     <div class="list">
@@ -2229,19 +3247,46 @@ async function renderHistory(v){
         <div class="row" onclick="openScan(${s.id})">
           <div class="row-ico ${s.real?"high":"neutral"}">${ICONS.globe}</div>
           <div class="t">
-            <b>${esc(cleanHost(s.target))}${current&&current.id===s.id?' <span class="active-tag">aktywny</span>':""}</b>
-            <span class="row-sub">Skan #${s.id} · wykonano: ${esc(fmtRelative(s.created_at))}</span>
+            <b>${esc(cleanHost(s.target))}${current&&current.id===s.id?' <span class="active-tag">otwarty</span>':""}</b>
+            <span class="row-sub">Skan #${s.id} · ${esc(scanLabel(s))}</span>
           </div>
           <span class="badge ${s.real?"high":"ok"}">${s.real?`${s.real} do naprawy`:"Bezpieczna"}</span>
           <div class="row-actions" onclick="event.stopPropagation()">
             <a class="btn ghost sm" href="/api/scans/${s.id}/report.html" target="_blank" title="Otwórz pełny raport HTML">HTML</a>
-            <button class="btn ghost sm" type="button" onclick="printScan(${s.id})" title="Zapisz jako PDF / Drukuj">PDF</button>
+            <a class="btn ghost sm" href="/api/scans/${s.id}/report.pdf" download title="Pobierz raport PDF (można go później zaimportować)">PDF</a>
             <button class="btn del" type="button" onclick="deleteScan(event,${s.id})">Usuń</button>
           </div>
-        </div>`).join(""):'<div class="empty">Brak zapisanych skanów. Przejdź do zakładki <b>Nowy skan</b>, aby wykonać pierwsze badanie.</div>'}
+        </div>`).join(""):'<div class="empty">Brak zapisanych skanów. Uruchom <b>Nowy skan</b> albo kliknij <b>Importuj z PDF</b>, żeby wczytać gotowy raport.</div>'}
     </div>`;
 }
-async function printScan(id){await load(id);go("dash");setTimeout(()=>window.print(),150)}
+function triggerPdfImport(){
+  const inp=$("#pdf-import-input");
+  if(!inp)return;
+  inp.value="";
+  inp.click();
+}
+async function handlePdfImport(inp){
+  const file=inp&&inp.files&&inp.files[0];
+  if(!file)return;
+  setMsg("info",`<span class="spin"></span><span>Importuję skan z pliku <b>${esc(file.name)}</b>…</span>`);
+  try{
+    const buf=await file.arrayBuffer();
+    const res=await api("/api/scans/import-pdf",{
+      method:"POST",
+      headers:{"Content-Type":"application/pdf"},
+      body:buf,
+    });
+    cachedStatus=null;
+    await load(res.scan_id);
+    fetchStatusAsync(true);
+    go("dash");
+    setMsg("ok",`Zaimportowano skan strony <b>${esc(cleanHost(res.target))}</b> z pliku PDF (${pluralZadania(res.real_count)} do naprawy).`);
+  }catch(err){
+    setMsg("err",esc(err.message));
+  }finally{
+    inp.value="";
+  }
+}
 
 /* ======================================================
    TAB 5: USTAWIENIA (NATYCHMIASTOWE, BEZ CZEKANIA NA DOCKER)
@@ -2251,7 +3296,7 @@ function statusRowsHtml(st){
     return `
       <div class="set-row"><div>Program Docker<span class="set-row-sub">Sprawdzanie w tle…</span></div><span class="badge medium">…</span></div>
       <div class="set-row"><div>Praca w tle<span class="set-row-sub">Włącza się samoczynnie przy starcie skanu</span></div><span class="badge medium">…</span></div>
-      <div class="set-row"><div>Moduł testów (OWASP ZAP)<span class="set-row-sub">Zestaw sprawdzonych testów bezpieczeństwa</span></div><span class="badge medium">…</span></div>`;
+      <div class="set-row"><div>Moduł skanowania<span class="set-row-sub">Narzędzie, które sprawdza stronę</span></div><span class="badge medium">…</span></div>`;
   }
   return `
     <div class="set-row">
@@ -2263,19 +3308,19 @@ function statusRowsHtml(st){
       <span class="badge ${st.docker_running?"ok":"medium"}">${st.docker_running?"Działa":"Uśpiony"}</span>
     </div>
     <div class="set-row">
-      <div>Moduł testów (OWASP ZAP)<span class="set-row-sub">Zestaw sprawdzonych testów bezpieczeństwa</span></div>
+      <div>Moduł skanowania<span class="set-row-sub">Narzędzie, które sprawdza stronę</span></div>
       <span class="badge ${st.zap_image_ready?"ok":"medium"}">${st.zap_image_ready?"Gotowy":"Pobierze się sam"}</span>
     </div>`;
 }
 function dbRowsHtml(st){
   return `
     <div class="set-row">
-      <div>Zapisane skany w bazie<span class="set-row-sub">Łącznie przeanalizowanych alertów: ${st?st.findings_count:"…"}</span></div>
+      <div>Zapisane skany<span class="set-row-sub">Łącznie ostrzeżeń: ${st?st.findings_count:"…"}</span></div>
       <span class="badge ok">${st?st.scans_count:"…"}</span>
     </div>
     <div class="set-row">
-      <div>Plik bazy danych<span class="set-row-sub">Lokalizacja historii skanowania</span></div>
-      <code>${esc(st?st.db_path:"scans.db")}</code>
+      <div>Plik z historią<span class="set-row-sub">Zapisany na tym komputerze</span></div>
+      <code>${esc(baseName(st?st.db_path:"scans.db"))}</code>
     </div>`;
 }
 async function fetchStatusAsync(force=false){
@@ -2339,15 +3384,15 @@ function renderSettings(forceStatus=false){
       </div>
 
       <div class="glass set-card">
-        <h3>Domyślne opcje badania i powiadomienia</h3>
+        <h3>Skanowanie i powiadomienia</h3>
         <div class="sub">Stosowane automatycznie w zakładce Nowy skan</div>
 
         <div class="set-row">
-          <div>Domyślny rodzaj badania<span class="set-row-sub">Na start polecamy bezpieczny Szybki przegląd</span></div>
+          <div>Domyślny tryb skanu<span class="set-row-sub">Na start polecamy Szybki przegląd</span></div>
           <select class="set-select" onchange="setPref('mode',this.value)">
-            <option value="baseline" ${prefs.mode==="baseline"?"selected":""}>Szybki przegląd (bez ataków)</option>
-            <option value="focused" ${prefs.mode==="focused"?"selected":""}>Test głównych luk</option>
-            <option value="full" ${prefs.mode==="full"?"selected":""}>Pełny test ataku</option>
+            <option value="baseline" ${prefs.mode==="baseline"?"selected":""}>Szybki przegląd</option>
+            <option value="focused" ${prefs.mode==="focused"?"selected":""}>Dokładny przegląd</option>
+            <option value="full" ${prefs.mode==="full"?"selected":""}>Pełny przegląd</option>
           </select>
         </div>
 
@@ -2367,7 +3412,7 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Limit czasu testów aktywnych<span class="set-row-sub">Dotyczy trybów z kontrolowanym lub pełnym atakiem</span></div>
+          <div>Limit czasu dokładnego skanu<span class="set-row-sub">Dotyczy dokładnego i pełnego przeglądu</span></div>
           <select class="set-select" onchange="setPref('scanMin',Number(this.value))">
             <option value="0" ${prefs.scanMin===0?"selected":""}>Domyślny (15 min)</option>
             <option value="5" ${prefs.scanMin===5?"selected":""}>Krótki (5 min)</option>
@@ -2383,14 +3428,14 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifDenied?"Zablokowane w ustawieniach przeglądarki":"Pokaże dymek systemowy po zakończeniu badania"}</span></div>
+          <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifDenied?"Zablokowane w ustawieniach przeglądarki":"Pokaże dymek systemowy po zakończeniu skanu"}</span></div>
           ${sw("notify",prefs.notify,notifDenied?"disabled":"")}
         </div>
       </div>
 
       <div class="glass set-card">
         <h3>Silnik skanowania na Twoim komputerze</h3>
-        <div class="sub">Testy uruchamiają się automatycznie w bezpiecznym środowisku Docker</div>
+        <div class="sub">Skaner działa w programie Docker na tym komputerze</div>
         <div id="set-engine-rows">${statusRowsHtml(cachedStatus)}</div>
         <div class="set-actions">
           <button type="button" class="btn sm" id="btn-start-docker" onclick="startDockerNow()">Uruchom i przygotuj silnik</button>
@@ -2402,7 +3447,8 @@ function renderSettings(forceStatus=false){
         <div class="sub">Wszystkie wyniki przechowywane są lokalnie wyłącznie na Twoim komputerze</div>
         <div id="set-db-rows">${dbRowsHtml(cachedStatus)}</div>
         <div class="set-actions">
-          <a class="btn ghost sm" href="/api/scans/export" download="agentguard-historia-skanow.json">Pobierz kopię (JSON)</a>
+          <button type="button" class="btn ghost sm" onclick="triggerPdfImport()">Importuj z PDF</button>
+          <a class="btn ghost sm" href="/api/scans/export" download="inzynier-historia-skanow.json">Pobierz kopię (JSON)</a>
           <button type="button" class="btn ghost sm" onclick="resetPrefs()">Przywróć ustawienia</button>
           <button type="button" class="btn del" onclick="clearAllHistory()">Wyczyść historię</button>
         </div>
@@ -2454,14 +3500,14 @@ async function togglePref(key,checked){
   if(key==="sound"&&checked)playDoneSound();
   setMsg("ok","Zapisano ustawienie.");
 }
-function resetPrefs(){
-  if(!confirm("Przywrócić domyślne ustawienia wyglądu i skanowania?"))return;
+async function resetPrefs(){
+  if(!await askConfirm({title:"Przywrócić ustawienia?",text:"Wygląd i opcje skanu wrócą do domyślnych.",ok:"Przywróć",danger:false}))return;
   prefs={...DEFAULT_PREFS};scanDraft.mode=prefs.mode;scanDraft.ajax=prefs.ajax;
   persistPrefs();applyAppearance();renderSettings(false);
   setMsg("ok","Przywrócono domyślne ustawienia aplikacji.");
 }
 async function clearAllHistory(){
-  if(!confirm("Czy na pewno chcesz usunąć CAŁĄ historię wykonanych skanów? Tej operacji nie można cofnąć."))return;
+  if(!await askConfirm({title:"Wyczyścić historię?",text:"Wszystkie zapisane skany zostaną usunięte. Tego nie da się cofnąć.",ok:"Wyczyść historię"}))return;
   try{
     const res=await api("/api/scans",{method:"DELETE"});
     current=null;cachedStatus=null;
@@ -2480,8 +3526,8 @@ async function startDockerNow(){
 }
 async function deleteScan(e,id){
   e.stopPropagation();
-  const target=e.currentTarget.closest(".row").querySelector("b").textContent.replace(/\s*\(aktywny\)$/,"");
-  if(!confirm(`Czy na pewno chcesz usunąć z historii skan #${id} dla strony ${target}?`))return;
+  const target=e.currentTarget.closest(".row").querySelector("b").textContent.replace(/\s*otwarty$/,"");
+  if(!await askConfirm({title:"Usunąć skan?",text:`Skan #${id} strony ${target} zniknie z historii.`,ok:"Usuń"}))return;
   try{
     await api("/api/scans/"+id,{method:"DELETE"});
     if(current&&current.id===id){

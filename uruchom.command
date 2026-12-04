@@ -42,20 +42,31 @@ if [ -n "$DOCKER_BIN" ]; then
   fi
 
   if "$DOCKER_BIN" info >/dev/null 2>&1; then
-    echo "[2/3] Sprawdzanie obrazu silnika skanującego OWASP ZAP..."
+    echo "[2/3] Sprawdzanie obrazu silnika skanującego..."
     if ! "$DOCKER_BIN" image inspect ghcr.io/zaproxy/zaproxy:stable >/dev/null 2>&1; then
-      echo "Pobieranie obrazu silnika skanującego OWASP ZAP (ghcr.io/zaproxy/zaproxy:stable)..."
+      echo "Pobieranie obrazu silnika skanującego..."
       "$DOCKER_BIN" pull ghcr.io/zaproxy/zaproxy:stable
     else
-      echo "Obraz silnika skanującego OWASP ZAP jest gotowy."
+      echo "Obraz silnika skanującego jest gotowy."
     fi
 
     if [ "$START_DEMO" -eq 0 ] && [ -f "docker-compose.yml" ]; then
-      printf "Czy pobrać/uruchomić też testowe aplikacje (Juice Shop, DVWA, WebGoat, bWAPP)? [t/N - domyślnie N za 20s]: "
-      read -t 20 -k 1 ans || true
-      echo ""
-      if [ "$ans" = "t" ] || [ "$ans" = "T" ]; then
-        START_DEMO=1
+      DEMO_READY=1
+      for demo_img in bkimminich/juice-shop:latest ghcr.io/digininja/dvwa:latest webgoat/webgoat:latest raesene/bwapp:latest; do
+        if ! "$DOCKER_BIN" image inspect "$demo_img" >/dev/null 2>&1; then
+          DEMO_READY=0
+          break
+        fi
+      done
+      if [ "$DEMO_READY" -eq 1 ]; then
+        echo "Aplikacje testowe są już pobrane."
+      else
+        printf "Czy pobrać/uruchomić też testowe aplikacje (Juice Shop, DVWA, WebGoat, bWAPP)? [t/N - domyślnie N za 20s]: "
+        read -t 20 -k 1 ans || true
+        echo ""
+        if [ "$ans" = "t" ] || [ "$ans" = "T" ]; then
+          START_DEMO=1
+        fi
       fi
     fi
 

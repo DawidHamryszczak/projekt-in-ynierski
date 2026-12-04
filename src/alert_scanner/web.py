@@ -17,11 +17,12 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from alert_scanner import catalog, pl_texts, report_html
-from alert_scanner.domain import Confidence, Finding, Severity, Verdict
-from alert_scanner.risk_rules import Assessment, assess
+from alert_scanner import catalog, pl_texts, report_html, report_pdf
+from alert_scanner.domain import Confidence, Finding, Instance, Severity, Verdict
+from alert_scanner.risk_rules import Assessment, assess, classify_with_reason
 from alert_scanner.scanner import (
     ZAP_IMAGE,
+    ScanCancelled,
     ScanError,
     ScanMode,
     _docker_env,
@@ -32,10 +33,13 @@ from alert_scanner.scanner import (
     start_docker_in_background,
 )
 from alert_scanner.storage import Storage
+from alert_scanner.web_icons import FAVICON_ICO, FAVICON_PNG, FAVICON_SVG
 from alert_scanner.web_page import PAGE
 from alert_scanner.zap_parser import ZapReportError, load_report, parse_report
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
+# Nazwy, pod którymi przeglądarka otwiera panel, gdy słucha tylko na tym komputerze.
+PANEL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class InvalidAddress(ValueError):
@@ -75,6 +79,8 @@ class ScanJob:
         self.reports_dir = reports_dir
         self._lock = threading.Lock()
         self._state: dict = {"state": "idle"}
+        self._cancel_event: threading.Event | None = None
+        self._run_id = 0
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -92,22 +98,40 @@ class ScanJob:
         with self._lock:
             if self._state.get("state") == "running":
                 return False
+            self._run_id += 1
+            run_id = self._run_id
+            cancel_event = threading.Event()
+            self._cancel_event = cancel_event
             self._state = {"state": "running", "target": target, "mode": mode.value,
-                           "started": datetime.now().isoformat(timespec="seconds")}
+                           "started": datetime.now().isoformat(timespec="seconds"), "cancelling": False}
         threading.Thread(
             target=self._run,
-            args=(target, mode, ajax, spider_minutes, max_scan_minutes),
+            args=(run_id, cancel_event, target, mode, ajax, spider_minutes, max_scan_minutes),
             daemon=True,
         ).start()
         return True
 
-    def _set_status(self, text: str) -> None:
+    def cancel(self) -> bool:
+        """Przerywa obecnie uruchomiony skan. Zwraca False, jeśli żaden skan nie trwa."""
         with self._lock:
-            if self._state.get("state") == "running":
+            if self._state.get("state") != "running":
+                return False
+            self._state["cancelling"] = True
+            self._state["status"] = "Przerywanie skanowania…"
+            event = self._cancel_event
+        if event is not None:
+            event.set()
+        return True
+
+    def _set_status(self, run_id: int, text: str) -> None:
+        with self._lock:
+            if self._run_id == run_id and self._state.get("state") == "running" and not self._state.get("cancelling"):
                 self._state["status"] = text
 
     def _run(
         self,
+        run_id: int,
+        cancel_event: threading.Event,
         target: str,
         mode: ScanMode,
         ajax: bool,
@@ -124,19 +148,35 @@ class ScanJob:
                 ajax=ajax,
                 spider_minutes=spider_minutes,
                 max_scan_minutes=max_scan_minutes,
-                on_status=self._set_status,
+                on_status=lambda text: self._set_status(run_id, text),
+                cancel_event=cancel_event,
             )
-            self._set_status("Analizowanie wyników skanowania…")
+            if cancel_event.is_set():
+                raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+            self._set_status(run_id, "Klasyfikacja zagrożeń i odfiltrowywanie szumu…")
             assessment = assess(parse_report(load_report(report_path), target))
+            if cancel_event.is_set():
+                raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+            self._set_status(run_id, "Zapisywanie wyników skanu…")
             with Storage(self.db_path) as db:
-                scan_id = db.save_scan(target, assessment.all_findings())
-            result = {"state": "done", "scan_id": scan_id}
+                scan_id = db.save_scan(target, assessment.all_findings(), mode.value)
+            result = {"state": "done", "scan_id": scan_id, "cancelling": False}
+        except ScanCancelled:
+            result = {"state": "cancelled", "cancelling": False}
         except (ScanError, ZapReportError, OSError) as error:
-            result = {"state": "error", "error": str(error)}
+            if cancel_event.is_set():
+                result = {"state": "cancelled", "cancelling": False}
+            else:
+                result = {"state": "error", "error": str(error), "cancelling": False}
         except Exception as error:  # wątek w tle nie może zginąć po cichu
-            result = {"state": "error", "error": f"Nieoczekiwany błąd: {error}"}
+            if cancel_event.is_set():
+                result = {"state": "cancelled", "cancelling": False}
+            else:
+                result = {"state": "error", "error": f"Nieoczekiwany błąd: {error}", "cancelling": False}
         with self._lock:
-            self._state = {**self._state, **result}
+            if self._run_id == run_id:
+                self._state = {**self._state, **result}
+                self._cancel_event = None
 
 
 _TIER = {
@@ -155,9 +195,36 @@ _CONFIDENCE_PCT = {
 }
 
 
+_VERDICT_KEY = {Verdict.REAL: "real", Verdict.NOISE: "noise", Verdict.FALSE_POSITIVE: "fp"}
+_MAX_PLACES = 20
+_MAX_SNIPPET = 220
+_HISTORY_LENGTH = 8
+
+
+def _snippet(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= _MAX_SNIPPET else text[:_MAX_SNIPPET] + "…"
+
+
+def place_to_json(instance: Instance) -> dict:
+    return {
+        "method": instance.location.method,
+        "path": instance.location.short_path(),
+        "param": instance.location.param,
+        "attack": _snippet(instance.attack),
+        "evidence": _snippet(instance.evidence),
+    }
+
+
+def _finding_key(finding: Finding) -> tuple[str, str, str]:
+    return finding.rule_id, finding.location.uri, finding.location.param
+
+
 def finding_to_json(finding: Finding) -> dict:
     category = catalog.categorize(finding)
     label, tier = _TIER[finding.severity]
+    # Skany zapisane przed dodaniem tabeli instances mają tylko pierwsze miejsce.
+    instances = finding.instances or (Instance(finding.location, finding.attack, finding.evidence),)
     return {
         "id": f"A-{finding.rule_id}",
         "rule_id": finding.rule_id,
@@ -182,7 +249,17 @@ def finding_to_json(finding: Finding) -> dict:
         "description": pl_texts.category_texts(category.key)[0],
         "solution": pl_texts.category_texts(category.key)[1],
         "verdict": finding.verdict.pl if finding.verdict is not None else "",
+        "verdict_key": _VERDICT_KEY.get(finding.verdict, ""),
+        "places": [place_to_json(instance) for instance in instances[:_MAX_PLACES]],
+        "places_total": max(finding.occurrences, len(instances)),
     }
+
+
+def filtered_to_json(finding: Finding) -> dict:
+    """Odrzucone znalezisko z powodem, żeby było widać, dlaczego nie ma go na liście."""
+    rule_verdict, reason = classify_with_reason(finding)
+    # Werdykt inny niż reguł oznacza skan oceniony modelem ML (alert-scanner --classifier ml).
+    return {**finding_to_json(finding), "reason": reason if rule_verdict == finding.verdict else "ocena modelu ML"}
 
 
 def _engine_status(db_path: str) -> dict:
@@ -268,32 +345,92 @@ def _scan_report_html(db: Storage, scan_id: int) -> str | None:
     return report_html.render_html(target, assessment, source=f"Skan #{scan_id} (baza SQLite)")
 
 
+def _scan_report_pdf(db: Storage, scan_id: int) -> tuple[bytes, str] | None:
+    target = db.scan_target(scan_id)
+    if target is None:
+        return None
+    findings = db.load_findings(scan_id)
+    summary = next((s for s in db.list_scans() if s.id == scan_id), None)
+    pdf_bytes = report_pdf.render_scan_pdf(
+        target,
+        findings,
+        mode=summary.mode if summary else None,
+        created_at=summary.created_at if summary else None,
+        scan_id=scan_id,
+    )
+    host = re.sub(r"^https?://", "", target, flags=re.IGNORECASE).rstrip("/")
+    host = re.sub(r"^host\.docker\.internal", "localhost", host, flags=re.IGNORECASE)
+    safe_host = re.sub(r"[^a-zA-Z0-9._-]+", "-", host).strip("-") or "strona"
+    return pdf_bytes, f"inzynier-raport-{safe_host}-skan-{scan_id}.pdf"
+
+
 def scan_to_json(db: Storage, scan_id: int) -> dict | None:
     target = db.scan_target(scan_id)
     if target is None:
         return None
     findings = db.load_findings(scan_id)
     real = sorted((f for f in findings if f.verdict == Verdict.REAL), key=lambda f: f.rank or 0)
-    noise = [f for f in findings if f.verdict != Verdict.REAL]
-    summary = next((s for s in db.list_scans() if s.id == scan_id), None)
+    filtered = [f for f in findings if f.verdict != Verdict.REAL]
+    scans = db.list_scans()
+    summary = next((s for s in scans if s.id == scan_id), None)
+    # Historia i porównanie tylko z tą samą stroną, bo liczby z różnych stron nic nie mówią.
+    same_target = [s for s in scans if s.target == target]
+    position = next((i for i, s in enumerate(same_target) if s.id == scan_id), 0)
+    previous = same_target[position + 1] if position + 1 < len(same_target) else None
+    known = ({_finding_key(f) for f in db.load_findings(previous.id) if f.verdict == Verdict.REAL}
+             if previous else set())
     return {
         "id": scan_id,
         "target": target,
         "created_at": summary.created_at if summary else "",
-        "real": [finding_to_json(f) for f in real],
-        "noise_count": len(noise),
-        "unique_paths_count": len({f.location.short_path() for f in findings}) if findings else 0,
+        "mode": summary.mode if summary else None,
+        "latest_id": same_target[0].id if same_target else scan_id,
+        "total_alerts": len(findings),
+        "unique_paths_count": len({urlsplit(i.location.uri).path or "/" for f in findings
+                                   for i in (f.instances or (Instance(f.location),))}),
+        "real": [{**finding_to_json(f), "is_new": _finding_key(f) not in known if previous else None}
+                 for f in real],
+        "filtered": [filtered_to_json(f) for f in filtered],
+        "noise_count": len(filtered),
+        "previous": {"id": previous.id, "created_at": previous.created_at, "real": previous.real_count}
+        if previous else None,
         "history": [
-            {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count}
-            for s in reversed(db.list_scans()[:12])
+            {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count, "mode": s.mode}
+            for s in reversed(same_target[:_HISTORY_LENGTH])
         ],
     }
 
 
-def make_handler(db_path: str, job: ScanJob):
+def _hostname(host_header: str) -> str | None:
+    try:
+        return urlsplit("//" + host_header).hostname
+    except ValueError:
+        return None
+
+
+def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | None = PANEL_HOSTS):
+    """`allowed_hosts=None` wyłącza sprawdzanie nagłówka Host (panel udostępniony w sieci)."""
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args) -> None:
             pass
+
+        def _allowed(self, changes_data: bool) -> bool:
+            """Odrzuca żądania, które przeglądarka wysłała na polecenie obcej strony.
+
+            Panel słucha tylko na tym komputerze, ale każda otwarta w przeglądarce strona może
+            wysłać do niego żądanie. Bez tej kontroli mogłaby zlecić skan albo usunąć wyniki.
+            Host chroni przed DNS rebinding, a Origin przed CSRF.
+            """
+            host = self.headers.get("Host", "")
+            if allowed_hosts is not None and host and _hostname(host) not in allowed_hosts:
+                self._json({"error": "Nieznany adres panelu."}, 403)
+                return False
+            origin = self.headers.get("Origin")
+            if changes_data and origin and urlsplit(origin).netloc != host:
+                self._json({"error": "Żądanie z innej strony zostało odrzucone."}, 403)
+                return False
+            return True
 
         def _send(self, status: int, body: bytes, content_type: str) -> None:
             self.send_response(status)
@@ -308,9 +445,17 @@ def make_handler(db_path: str, job: ScanJob):
                        "application/json; charset=utf-8")
 
         def do_GET(self) -> None:
+            if not self._allowed(changes_data=False):
+                return
             path = urlsplit(self.path).path
             if path == "/":
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/favicon.ico":
+                self._send(200, FAVICON_ICO, "image/x-icon")
+            elif path in ("/favicon.png", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+                self._send(200, FAVICON_PNG, "image/png")
+            elif path == "/favicon.svg":
+                self._send(200, FAVICON_SVG, "image/svg+xml; charset=utf-8")
             elif path == "/api/job":
                 self._json(job.snapshot())
             elif path == "/api/status":
@@ -326,7 +471,7 @@ def make_handler(db_path: str, job: ScanJob):
                 ).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Disposition", 'attachment; filename="agentguard-historia-skanow.json"')
+                self.send_header("Content-Disposition", 'attachment; filename="inzynier-historia-skanow.json"')
                 self.send_header("Content-Length", str(len(payload)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
@@ -335,7 +480,7 @@ def make_handler(db_path: str, job: ScanJob):
                 with Storage(db_path) as db:
                     scans = db.list_scans()
                 self._json([{"id": s.id, "target": s.target, "created_at": s.created_at,
-                             "real": s.real_count, "total": s.finding_count} for s in scans])
+                             "real": s.real_count, "total": s.finding_count, "mode": s.mode} for s in scans])
             elif m := re.fullmatch(r"/api/scans/(\d+)/report\.html", path):
                 with Storage(db_path) as db:
                     html = _scan_report_html(db, int(m.group(1)))
@@ -343,6 +488,20 @@ def make_handler(db_path: str, job: ScanJob):
                     self._json({"error": "Nie ma takiego skanu."}, 404)
                 else:
                     self._send(200, html.encode(), "text/html; charset=utf-8")
+            elif m := re.fullmatch(r"/api/scans/(\d+)/report\.pdf", path):
+                with Storage(db_path) as db:
+                    pdf_result = _scan_report_pdf(db, int(m.group(1)))
+                if pdf_result is None:
+                    self._json({"error": "Nie ma takiego skanu."}, 404)
+                else:
+                    pdf_bytes, filename = pdf_result
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/pdf")
+                    self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                    self.send_header("Content-Length", str(len(pdf_bytes)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(pdf_bytes)
             elif m := re.fullmatch(r"/api/scans/(\d+)", path):
                 with Storage(db_path) as db:
                     data = scan_to_json(db, int(m.group(1)))
@@ -351,6 +510,8 @@ def make_handler(db_path: str, job: ScanJob):
                 self._json({"error": "Nie znaleziono."}, 404)
 
         def do_POST(self) -> None:
+            if not self._allowed(changes_data=True):
+                return
             path = urlsplit(self.path).path
             if path == "/api/docker/start":
                 try:
@@ -358,8 +519,50 @@ def make_handler(db_path: str, job: ScanJob):
                     return self._json(_engine_status(db_path), 200)
                 except ScanError as error:
                     return self._json({"error": str(error)}, 500)
+            if path == "/api/scan/cancel":
+                if not job.cancel():
+                    return self._json({"error": "Żaden skan nie jest obecnie uruchomiony."}, 409)
+                return self._json({"cancelled": True}, 200)
+            if path == "/api/scans/import-pdf":
+                content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if content_type != "application/pdf":
+                    return self._json({"error": "Wybierz poprawny plik PDF (application/pdf)."}, 415)
+                try:
+                    length = int(self.headers.get("Content-Length", 0))
+                except ValueError:
+                    return self._json({"error": "Nieprawidłowy rozmiar pliku PDF."}, 400)
+                if length <= 0 or length > report_pdf._MAX_PDF_BYTES:
+                    return self._json({"error": "Plik PDF jest pusty albo przekracza 10 MB."}, 400)
+                raw_pdf = self.rfile.read(length)
+                try:
+                    imported = report_pdf.parse_scan_pdf(raw_pdf)
+                except report_pdf.InvalidScanPdf as error:
+                    return self._json({"error": str(error)}, 400)
+                with Storage(db_path) as db:
+                    scan_id = db.save_scan(
+                        imported.target,
+                        imported.findings,
+                        imported.mode,
+                        created_at=imported.created_at,
+                    )
+                real_count = sum(1 for f in imported.findings if f.verdict == Verdict.REAL)
+                return self._json(
+                    {
+                        "scan_id": scan_id,
+                        "target": imported.target,
+                        "mode": imported.mode,
+                        "real_count": real_count,
+                        "total_count": len(imported.findings),
+                    },
+                    201,
+                )
             if path != "/api/scan":
                 return self._json({"error": "Nie znaleziono."}, 404)
+            # Obca strona może bez pytania wysłać tylko formularz albo zwykły tekst. JSON wymaga
+            # zgody serwera (preflight CORS), której ten panel nigdy nie daje.
+            content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if content_type != "application/json":
+                return self._json({"error": "Dane skanu muszą być w formacie JSON."}, 415)
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(length) or b"{}")
@@ -384,6 +587,8 @@ def make_handler(db_path: str, job: ScanJob):
             self._json({"target": target}, 202)
 
         def do_DELETE(self) -> None:
+            if not self._allowed(changes_data=True):
+                return
             path = urlsplit(self.path).path
             if path == "/api/scans":
                 with Storage(db_path) as db:
@@ -401,7 +606,7 @@ def make_handler(db_path: str, job: ScanJob):
     return Handler
 
 
-APP_SHORT_NAME = "AgentGuard"
+APP_SHORT_NAME = "INŻYNIER"
 APP_FULL_NAME = (
     "Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych "
     "z wykorzystaniem architektury wieloagentowej."
@@ -423,7 +628,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_autostart_docker:
         threading.Thread(target=start_docker_in_background, daemon=True).start()
     job = ScanJob(args.db, Path(args.reports_dir))
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job))
+    allowed_hosts = PANEL_HOSTS if args.host in PANEL_HOSTS else None
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job, allowed_hosts))
     print(f"{APP_SHORT_NAME} — {APP_FULL_NAME}")
     print(f"Panel WWW: http://{args.host}:{args.port}  (Ctrl+C kończy)")
     try:

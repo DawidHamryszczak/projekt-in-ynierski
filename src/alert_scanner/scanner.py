@@ -20,7 +20,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import uuid
 from enum import StrEnum
 from pathlib import Path
 from alert_scanner import catalog
@@ -47,16 +49,22 @@ def run_zap_scan(
     spider_minutes: int | None = None,
     max_scan_minutes: int | None = None,
     on_status: Callable[[str], None] | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> Path:
     """Run ZAP, wait for it to finish and copy the JSON report to `report_path`.
 
     The ZAP scripts exit with a non-zero code when they find warnings, so the exit
     code is not an error signal. A missing report file is.
     """
-    docker, env = ensure_docker_ready(on_status=on_status)
+    docker, env = ensure_docker_ready(on_status=on_status, cancel_event=cancel_event)
+
+    if cancel_event and cancel_event.is_set():
+        raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
 
     if on_status:
-        on_status("Uruchamianie skanu OWASP ZAP…")
+        on_status("Uruchamianie środowiska skanowania…")
+
+    container_name = f"inzynier-zap-{uuid.uuid4().hex[:10]}" if cancel_event is not None else None
 
     # A temp dir gives an ASCII-only path. Docker on Windows has trouble mounting
     # folders with non-ASCII names, and the project folder has one.
@@ -75,19 +83,24 @@ def run_zap_scan(
         command = build_docker_command(
             target, mode, workdir,
             ajax=ajax, spider_minutes=spider_minutes, max_scan_minutes=max_scan_minutes,
+            container_name=container_name,
         )
         command[0] = docker
-        result = subprocess.run(command, env=env, check=False)  # ZAP output goes straight to the console
-        if result.returncode == _DOCKER_ERROR_EXIT_CODE:
+        returncode = _run_cancellable_docker(
+            command, docker, env, container_name, cancel_event, on_status=on_status,
+        )
+        if cancel_event and cancel_event.is_set():
+            raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+        if returncode == _DOCKER_ERROR_EXIT_CODE:
             raise ScanError(
-                "Docker nie mógł uruchomić kontenera ZAP (zobacz błąd Dockera powyżej). "
+                "Docker nie mógł uruchomić kontenera skanera (zobacz błąd Dockera powyżej). "
                 "Uruchom ponownie Docker Desktop i sprawdź, czy jest wolne miejsce na dysku."
             )
 
         produced_report = Path(workdir) / _REPORT_FILE
         if not produced_report.exists():
             raise ScanError(
-                f"ZAP zakończył działanie z kodem {result.returncode} i nie zapisał raportu. "
+                f"Skaner zakończył działanie z kodem {returncode} i nie zapisał raportu. "
                 "Sprawdź, czy kontener może połączyć się ze stroną "
                 "(np. http://host.docker.internal:3000)."
             )
@@ -95,6 +108,169 @@ def run_zap_scan(
         report_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(produced_report, report_path)
     return report_path
+
+
+def _stop_container(docker: str, env: dict[str, str], container_name: str | None) -> None:
+    if not container_name:
+        return
+    try:
+        subprocess.run(
+            [docker, "rm", "-f", container_name],
+            env=env,
+            capture_output=True,
+            timeout=15,
+            check=False,
+            **_subprocess_no_window_kwargs(),
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+
+
+def parse_zap_progress(line: str) -> str | None:
+    """Tłumaczy bieżący wiersz z logu skanera na krótki, zrozumiały etap po polsku."""
+    text = (line or "").strip()
+    if not text:
+        return None
+    low = text.lower()
+
+    if "sql injection" in low or "sqli" in low:
+        return "Testowanie ochrony bazy danych (SQL)…"
+    if "cross site scripting" in low or "cross-site scripting" in low or re.search(r"\bxss\b", low):
+        return "Testowanie ochrony przed skryptami (XSS)…"
+    if "path traversal" in low or "remote file inclusion" in low or "directory browsing" in low or "hidden file" in low:
+        return "Sprawdzanie dostępu do plików serwera…"
+    if "external redirect" in low or "open redirect" in low:
+        return "Sprawdzanie przekierowań i linków…"
+    if "anti-csrf" in low or "cross-origin" in low or "cors" in low:
+        return "Sprawdzanie ochrony formularzy i sesji…"
+
+    if "reading " in low and "alerts" in low:
+        return "Zbieranie wykrytych ostrzeżeń…"
+    if "job report" in low or "generating report" in low or "report written" in low or text.startswith(("PASS:", "WARN-NEW:", "FAIL-NEW:")):
+        return "Generowanie raportu ze skanu…"
+
+    if "client spider" in low:
+        if m := re.search(r"(?:progress\s*%?\s*[:=]\s*|(\d{1,3})\s*%)(\d{1,3})?", low):
+            pct = m.group(2) or m.group(1)
+            if pct:
+                return f"Sprawdzanie dynamicznych zakładek ({pct}%)…"
+        if "complete" in low or "finished" in low:
+            return "Zakończono sprawdzanie dynamicznych zakładek…"
+        return "Sprawdzanie dynamicznych zakładek…"
+
+    if "spiderajax" in low or "ajax spider" in low or "ajaxspider" in low:
+        if m := re.search(r"found\s+urls?\s*[:=]?\s*(\d+)|found\s+(\d+)\s+url", low):
+            cnt = m.group(1) or m.group(2)
+            return f"Sprawdzanie zakładek AJAX ({cnt} stron)…"
+        if "complete" in low or "finished" in low:
+            return "Zakończono sprawdzanie zakładek AJAX…"
+        return "Sprawdzanie dynamicznych zakładek (AJAX)…"
+
+    if "activescan" in low or "active scan" in low:
+        if m := re.search(r"progress\s*%?\s*[:=]\s*(\d{1,3})|(\d{1,3})\s*%", low):
+            pct = m.group(1) or m.group(2)
+            return f"Testowanie podatności ({pct}%)…"
+        if "finished" in low or "complete" in low:
+            return "Kończenie testów podatności…"
+        return "Testowanie formularzy i podatności…"
+
+    if "passivescan" in low or "passive scan" in low or "records to scan" in low or "records to passive scan" in low or "number of records" in low:
+        if m := re.search(r"(?:records to (?:passive )?scan|number of records)\s*[:=]\s*(\d+)", low):
+            n = int(m.group(1))
+            if n > 0:
+                return f"Analiza odpowiedzi serwera (pozostało {n})…"
+        if "complete" in low or "finished" in low:
+            return "Zakończono analizę nagłówków i odpowiedzi…"
+        return "Analiza nagłówków, ciasteczek i konfiguracji…"
+
+    if "job spider" in low or "spidering" in low or "spider progress" in low or re.search(r"\bspider\s+https?://", low) or "spider complete" in low or ("total of" in low and "url" in low):
+        if m := re.search(r"progress\s*%?\s*[:=]\s*(\d{1,3})|(\d{1,3})\s*%", low):
+            pct = m.group(1) or m.group(2)
+            return f"Szukanie podstron ({pct}%)…"
+        if m := re.search(r"(?:found|total of)\s+(\d+)\s+url", low):
+            return f"Znaleziono {m.group(1)} podstron — analiza nagłówków…"
+        if "complete" in low or "finished" in low:
+            return "Zakończono szukanie podstron…"
+        return "Szukanie podstron i linków…"
+
+    if "-addonupdate" in low or "-addoninstall" in low:
+        return "Aktualizacja bazy reguł skanera…"
+    if "-autorun" in low:
+        return "Skanowanie podstron i analiza zabezpieczeń…"
+    if "zap version" in low or "automation framework" in low or "zap is now listening" in low or "zap started" in low:
+        return "Połączono ze skanerem — łączenie ze stroną…"
+    if "starting zap" in low or "initializing" in low:
+        return "Uruchamianie silnika skanowania…"
+
+    return None
+
+
+def _run_cancellable_docker(
+    command: list[str],
+    docker: str,
+    env: dict[str, str],
+    container_name: str | None,
+    cancel_event: threading.Event | None,
+    *,
+    on_status: Callable[[str], None] | None = None,
+) -> int:
+    if cancel_event is None and on_status is None:
+        return subprocess.run(command, env=env, check=False).returncode
+
+    stream_logs = on_status is not None
+    proc = subprocess.Popen(
+        command,
+        env=env,
+        stdout=subprocess.PIPE if stream_logs else None,
+        stderr=subprocess.STDOUT if stream_logs else None,
+        text=True if stream_logs else False,
+        encoding="utf-8" if stream_logs else None,
+        errors="replace" if stream_logs else None,
+        bufsize=1 if stream_logs else -1,
+    )
+
+    reader: threading.Thread | None = None
+    if stream_logs and proc.stdout is not None:
+        def _consume() -> None:
+            last_stage: str | None = None
+            assert proc.stdout is not None
+            try:
+                for line in proc.stdout:
+                    try:
+                        sys.stdout.write(line)
+                        sys.stdout.flush()
+                    except OSError:
+                        pass
+                    stage = parse_zap_progress(line)
+                    if stage and stage != last_stage:
+                        last_stage = stage
+                        on_status(stage)
+            except (OSError, ValueError):
+                pass
+
+        reader = threading.Thread(target=_consume, daemon=True)
+        reader.start()
+
+    while proc.poll() is None:
+        if cancel_event is not None:
+            if cancel_event.wait(0.25):
+                _stop_container(docker, env, container_name)
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=3)
+                except (subprocess.TimeoutExpired, OSError):
+                    try:
+                        proc.kill()
+                        proc.wait(timeout=2)
+                    except OSError:
+                        pass
+                raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+        else:
+            time.sleep(0.25)
+
+    if reader is not None:
+        reader.join(timeout=2)
+    return proc.returncode
 
 
 def build_docker_command(
@@ -106,19 +282,25 @@ def build_docker_command(
     spider_minutes: int | None = None,
     max_scan_minutes: int | None = None,
     image: str = ZAP_IMAGE,
+    container_name: str | None = None,
 ) -> list[str]:
-    command = ["docker", "run", "--rm", "-v", f"{workdir}:/zap/wrk/:rw", image]
+    command = ["docker", "run", "--rm", "-e", "PYTHONUNBUFFERED=1"]
+    if container_name:
+        command += ["--name", container_name]
+    command += ["-v", f"{workdir}:/zap/wrk/:rw", image]
     if mode is ScanMode.FOCUSED:
         # The plan file is written to workdir by run_zap_scan().
         return command + ["zap.sh", "-cmd", "-autorun", f"/zap/wrk/{_PLAN_FILE}"]
 
-    command += [_ZAP_SCRIPTS[mode], "-t", target, "-J", _REPORT_FILE]
+    command += [_ZAP_SCRIPTS[mode], "-t", target, "-J", _REPORT_FILE, "-d"]
     if ajax:
         command.append("-j")
-    if spider_minutes is not None:
-        command += ["-m", str(spider_minutes)]
-    if mode is ScanMode.FULL and max_scan_minutes is not None:
-        command += ["-z", f"-config scanner.maxScanDurationInMins={max_scan_minutes}"]
+    effective_spider = spider_minutes if spider_minutes is not None else (FOCUSED_SPIDER_MINUTES if mode is ScanMode.FULL else None)
+    if effective_spider is not None:
+        command += ["-m", str(effective_spider)]
+    if mode is ScanMode.FULL:
+        effective_max = max_scan_minutes if max_scan_minutes is not None else FOCUSED_SCAN_MINUTES
+        command += ["-z", f"-config scanner.maxScanDurationInMins={effective_max}"]
     return command
 
 
@@ -496,8 +678,12 @@ def ensure_docker_ready(
     image: str = ZAP_IMAGE,
     wait_seconds: int = 120,
     on_status: Callable[[str], None] | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> tuple[str, dict[str, str]]:
     """Wykrywa Dockera, w razie potrzeby automatycznie go uruchamia i pobiera obraz ZAP."""
+    if cancel_event and cancel_event.is_set():
+        raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+
     docker = find_docker()
     if docker is None:
         raise ScanError("Nie znaleziono polecenia 'docker'. Zainstaluj Docker Desktop i spróbuj ponownie.")
@@ -512,10 +698,17 @@ def ensure_docker_ready(
         if started:
             deadline = time.monotonic() + wait_seconds
             while time.monotonic() < deadline:
-                time.sleep(2.0)
+                if cancel_event:
+                    if cancel_event.wait(2.0):
+                        raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
+                else:
+                    time.sleep(2.0)
                 check = _probe_docker_info(docker, env, timeout=8)
                 if check is not None and check.returncode == 0:
                     break
+
+    if cancel_event and cancel_event.is_set():
+        raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
 
     if check is None or check.returncode != 0:
         detail = ""
@@ -537,9 +730,9 @@ def ensure_docker_ready(
     )
     if inspect.returncode != 0:
         if on_status:
-            on_status(f"Pobieranie obrazu skanera OWASP ZAP ({image})… może to chwilę potrwać przy pierwszym uruchomieniu.")
-        pull = subprocess.run([docker, "pull", image], env=env, check=False)
-        if pull.returncode != 0:
+            on_status("Pobieranie modułu skanowania… może to chwilę potrwać przy pierwszym uruchomieniu.")
+        pull_rc = _run_cancellable_docker([docker, "pull", image], docker, env, None, cancel_event)
+        if pull_rc != 0:
             raise ScanError(
                 f"Nie udało się pobrać obrazu skanera {image}. Sprawdź połączenie z internetem oraz Docker Desktop."
             )
@@ -549,6 +742,10 @@ def ensure_docker_ready(
 
 class ScanError(RuntimeError):
     """Docker is missing or ZAP did not produce a report."""
+
+
+class ScanCancelled(Exception):
+    """Skan został przerwany przez użytkownika."""
 
 
 def _yaml_quote(value: str) -> str:

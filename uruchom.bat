@@ -94,16 +94,21 @@ echo [OSTRZEZENIE] Docker nie uruchomil sie w ciagu 120 s. Kontynuuje uruchomien
 goto start_app
 
 :docker_ready
-echo [2/3] Sprawdzanie obrazu silnika skanujacego OWASP ZAP...
+echo [2/3] Sprawdzanie obrazu silnika skanujacego...
 "%DOCKER_EXE%" image inspect ghcr.io/zaproxy/zaproxy:stable >nul 2>&1
 if errorlevel 1 (
-    echo Pobieranie obrazu silnika skanujacego OWASP ZAP ^(ghcr.io/zaproxy/zaproxy:stable^)...
+    echo Pobieranie obrazu silnika skanujacego...
     "%DOCKER_EXE%" pull ghcr.io/zaproxy/zaproxy:stable
 ) else (
-    echo Obraz silnika skanujacego OWASP ZAP jest gotowy.
+    echo Obraz silnika skanujacego jest gotowy.
 )
 
 if "%START_DEMO%"=="0" if exist "docker-compose.yml" (
+    "%DOCKER_EXE%" image inspect bkimminich/juice-shop:latest >nul 2>&1 && "%DOCKER_EXE%" image inspect ghcr.io/digininja/dvwa:latest >nul 2>&1 && "%DOCKER_EXE%" image inspect webgoat/webgoat:latest >nul 2>&1 && "%DOCKER_EXE%" image inspect raesene/bwapp:latest >nul 2>&1
+    if not errorlevel 1 (
+        echo Aplikacje testowe sa juz pobrane.
+        goto start_app
+    )
     choice /c TN /n /t 20 /d N /m "Czy pobrac/uruchomic tez testowe aplikacje (Juice Shop, DVWA, WebGoat, bWAPP)? [T/N - domyslnie N za 20s]: "
     if errorlevel 2 goto start_app
     set "START_DEMO=1"
