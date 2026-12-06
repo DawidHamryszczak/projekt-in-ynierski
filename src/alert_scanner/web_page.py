@@ -550,7 +550,7 @@ section#view{padding:8px 30px 52px;flex:1;min-width:0}
   box-shadow:inset 0 1px 2px rgba(255,255,255,.4);
 }
 .score-inner{position:relative;z-index:1;text-align:center;line-height:1}
-.score-grade{font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
+.score-grade{font-size:22px;font-weight:650;letter-spacing:-.01em;line-height:1.1;color:var(--fg)}
 .score-pts{font-size:11px;font-weight:650;color:var(--muted);margin-top:3px}
 
 .hero-body{min-width:0}
@@ -658,15 +658,16 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
 /* Wykres słupkowy historii w szkle */
 .chart-wrap{
   flex:1;display:flex;flex-direction:column;justify-content:flex-end;
-  min-height:175px;padding-top:10px;
+  min-height:200px;padding-top:12px;
 }
-.bars{display:flex;gap:12px;align-items:flex-end;padding:6px 4px 2px}
+.bars{display:flex;gap:16px;align-items:flex-end;justify-content:center;padding:8px 8px 2px}
 .bar-col{
-  flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+  flex:1;max-width:72px;display:flex;flex-direction:column;align-items:center;gap:7px;
   justify-content:flex-end;cursor:pointer;min-width:0;
 }
 .bar-track{
-  width:100%;height:112px;display:flex;align-items:flex-end;justify-content:center;
+  width:100%;height:165px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;
+  border-bottom:1px solid var(--glass-border-soft);padding-bottom:2px;
 }
 .bar-stick{
   width:100%;max-width:44px;border-radius:10px 10px 6px 6px;
@@ -1129,6 +1130,95 @@ html[data-theme="dark"] .scope-item.on{border-color:var(--blue);background:var(-
   font-size:11px;font-weight:700;background:rgba(255,255,255,.1);margin-top:1px;
 }
 .scene-steps code{color:#ffd0d2;font-size:12px;background:rgba(255,255,255,.07);padding:1px 6px;border-radius:5px}
+.scene-tiles{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr);gap:6px;align-items:center}
+.scene-wire{
+  position:relative;height:2px;width:100%;border-radius:2px;
+  background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.24),rgba(255,255,255,.1));
+  transition:background .25s;
+}
+.scene-wire.done{
+  background:linear-gradient(90deg,rgba(91,140,255,.45),rgba(91,140,255,.85));
+  box-shadow:0 0 8px rgba(91,140,255,.35);
+}
+.scene-wire.ok.done{
+  background:linear-gradient(90deg,rgba(91,140,255,.5),rgba(52,211,153,.85));
+  box-shadow:0 0 8px rgba(52,211,153,.35);
+}
+.scene-wire .packet{
+  position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;opacity:0;
+  background:#60a5fa;box-shadow:0 0 12px #60a5fa,0 0 4px #fff;
+}
+.scene-wire.ok .packet{background:#34d399;box-shadow:0 0 12px #34d399,0 0 4px #fff}
+.scene-wire.pulse .packet{animation:travel 1.1s cubic-bezier(.25,.1,.25,1) forwards}
+.scene-tile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:11px 12px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(231,236,247,.82);
+  cursor:pointer;text-align:left;transition:transform .14s,border-color .15s,background .15s,box-shadow .15s;min-width:0;
+}
+.scene-tile:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.24);transform:translateY(-1px)}
+.scene-tile.on{
+  border-color:rgba(91,140,255,.75);background:rgba(91,140,255,.16);color:#fff;
+  box-shadow:0 8px 20px rgba(46,91,255,.22),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.scene-tile.ok.on{
+  border-color:rgba(52,211,153,.7);background:rgba(16,185,129,.16);
+  box-shadow:0 8px 20px rgba(16,185,129,.2),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.scene-tile-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+.scene-tile-num{
+  width:20px;height:20px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:750;
+  background:rgba(255,255,255,.1);color:#e7ecf7;flex:none;
+}
+.scene-tile.on .scene-tile-num{background:rgba(91,140,255,.45);color:#fff}
+.scene-tile.ok.on .scene-tile-num{background:rgba(16,185,129,.45);color:#fff}
+.scene-tile-ico{width:18px;height:18px;opacity:.85;flex:none}
+.scene-tile-ico svg{width:18px;height:18px;display:block}
+.scene-tile-lbl{font-size:12px;font-weight:650;line-height:1.3;overflow-wrap:break-word;width:100%}
+.scene-panel{
+  border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);
+  padding:14px 16px;display:flex;flex-direction:column;gap:10px;
+  animation:scenePop .52s cubic-bezier(.16,1,.3,1);
+}
+@keyframes scenePop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.scene-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.scene-panel-title{font-size:14px;font-weight:700;color:#fff}
+.scene-panel-tag{font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:rgba(231,236,247,.82)}
+.scene-panel-tag.warn{background:rgba(255,99,105,.18);color:#ffb3b6}
+.scene-panel-tag.ok{background:rgba(16,185,129,.2);color:#86efac}
+.scene-panel-text{margin:0;font-size:13px;line-height:1.55;color:rgba(231,236,247,.9)}
+.scene-panel-text code{color:#ffd0d2;font-size:12px;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px}
+.scene-visual{
+  border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(6,10,20,.65);
+  padding:11px 12px;display:flex;flex-direction:column;gap:8px;
+}
+.scene-vis-card{
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  font-size:12.5px;font-weight:550;line-height:1.4;color:#e7ecf7;min-width:0;
+  animation:visStep .85s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 460ms + 180ms) backwards;
+}
+.scene-vis-card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.11) 50%,transparent 75%);
+  transform:translateX(-110%);
+  animation:visSheen 1.15s ease-in-out calc(var(--i,0) * 460ms + 320ms) forwards;
+}
+.scene-vis-card span{min-width:0;overflow-wrap:break-word}
+.scene-vis-card svg{
+  width:17px;height:17px;flex:none;
+  animation:visIco .7s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 460ms + 260ms) backwards;
+}
+.scene-vis-card.bad{background:rgba(255,99,105,.12);border-color:rgba(255,99,105,.3);color:#fecaca}
+.scene-vis-card.warn{background:rgba(255,176,46,.12);border-color:rgba(255,176,46,.3);color:#fde68a}
+.scene-vis-card.good{background:rgba(16,185,129,.14);border-color:rgba(52,211,153,.35);color:#a7f3d0}
+@keyframes visStep{
+  0%{opacity:0;transform:translateX(-18px)}
+  100%{opacity:1;transform:none}
+}
+@keyframes visSheen{to{transform:translateX(120%)}}
+@keyframes visIco{0%{transform:scale(.75);opacity:0}100%{transform:none;opacity:1}}
+@media(max-width:760px){.scene-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.scene-wire{display:none}}
 .scene.run .w1 .packet{animation:travel 1.1s cubic-bezier(.5,0,.5,1) .3s forwards}
 .scene.run .node.site{animation:hit .7s ease 1.35s forwards}
 .scene.run .w2 .packet{animation:travel 1s cubic-bezier(.5,0,.5,1) 2s forwards}
@@ -1411,7 +1501,7 @@ html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
 /* ======================================================
    USTAWIENIA (LIQUID GLASS)
    ====================================================== */
-.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
 .set-card{padding:20px 22px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .set-card h3{margin:0 0 4px;font-size:15.5px;font-weight:750;overflow-wrap:break-word}
 .set-card .sub{margin-bottom:14px;overflow-wrap:break-word}
@@ -1780,7 +1870,7 @@ function quickToggleTheme(){
   updateIsland();
 }
 if(sysDarkQuery){
-  const onSysChange=()=>{if(prefs.theme==="system")applyAppearance()};
+  const onSysChange=()=>{if(prefs.theme==="system"){applyAppearance();updateIsland()}};
   if(sysDarkQuery.addEventListener)sysDarkQuery.addEventListener("change",onSysChange);
   else if(sysDarkQuery.addListener)sysDarkQuery.addListener(onSysChange);
 }
@@ -1928,44 +2018,163 @@ const ATTACK_STORY={
   transport:["Atakujący jest w tej samej sieci Wi‑Fi co osoba otwierająca {gdzie}.","Ruch nie jest w pełni szyfrowany, więc może go podejrzeć albo zmienić."],
   other:["Atakujący sprawdza ustawienia {gdzie}.","Słabe ustawienie ułatwia mu kolejne kroki."],
 };
-function attackScene(f){
+const SCENE_FIX_HINT={
+  xss:"Strona powinna zamieniać znaki specjalne (np. < i >) na zwykły tekst oraz blokować obce skrypty.",
+  files:"Plik powinien być niedostępny z zewnątrz (serwer zwraca komunikat „brak dostępu”) albo całkowicie usunięty.",
+  redirect:"Strona powinna pozwalać na przekierowanie wyłącznie pod zaufane adresy z własnej listy.",
+  clickjacking:"Strona wysyła w nagłówku zakaz wyświetlania jej w ramce na innych witrynach.",
+  cookies:"Ciasteczko sesji dostaje flagi ochronne: nie da się go odczytać skryptem i nie wycieka poza szyfrowane połączenie.",
+  cross_site:"Każdy ważny formularz wymaga jednorazowego tokenu potwierdzającego, że wysłał go zalogowany użytkownik.",
+  outdated:"Oprogramowanie zostaje zaktualizowane do aktualnej wersji bez znanych luk bezpieczeństwa.",
+  headers:"Serwer dodaje brakujący nagłówek ochronny, dzięki czemu przeglądarka sama pilnuje reguł bezpieczeństwa.",
+  info_leak:"Serwer ukrywa numery wersji i szczegóły techniczne w odpowiedziach wysyłanych do przeglądarki.",
+  third_party:"Zewnętrzny skrypt ma przypisaną sumę kontrolną (SRI) albo jest ładowany bezpośrednio z własnego serwera.",
+  transport:"Cały ruch działa wyłącznie po szyfrowanym HTTPS, a zwykłe HTTP automatycznie przekierowuje na HTTPS.",
+  other:"Po zastosowaniu zalecanej zmiany skan nie wykrywa już tego problemu pod tym adresem.",
+};
+let activeScene=null;
+function sceneStepsFor(f){
   const story=ATTACK_STORY[f.category]||ATTACK_STORY.other;
   const pi=paramInfo(f);
-  const impact=categoryImpacts(f.category)[0];
+  const impacts=categoryImpacts(f.category);
+  const impact=impacts[0];
+  const where=formatPlace(stripParam(f.path));
   const fill=s=>esc(s)
-    .replace("{gdzie}",`<code>${esc(formatPlace(stripParam(f.path)))}</code>`)
-    .replace("{w}",pi?` w ${esc(pi.loc)}`:"");
+    .replace("{gdzie}",where==="strona główna"?"stronie głównej":`zakładce ${esc(where)}`)
+    .replace("{w}",pi?` (${esc(pi.loc)})`:"");
   const result=impact[1].charAt(0).toLowerCase()+impact[1].slice(1);
+  const fixSummary=SCENE_FIX_HINT[f.category]||SCENE_FIX_HINT.other;
+  const plainType=categoryPlainType(f.category);
+  return [
+    {
+      label:"Co widzi atakujący",
+      ico:"incognito",
+      tag:"Krok 1 · Rozpoznanie",
+      tagCls:"",
+      title:"1. Co robi lub widzi atakujący",
+      text:fill(story[0]),
+      cards:[
+        {ico:"incognito",cls:"bad",text:"Kto działa: nieuprawniona osoba szuka słabych punktów"},
+        {ico:"search",cls:"warn",text:`Cel obserwacji: ${plainType}`},
+      ],
+    },
+    {
+      label:"Słaby punkt",
+      ico:"globe",
+      tag:"Krok 2 · Problem na stronie",
+      tagCls:"warn",
+      title:"2. Na czym polega błąd na stronie",
+      text:fill(story[1]),
+      cards:[
+        {ico:"globe",cls:"",text:`Gdzie: ${where==="strona główna"?"strona główna":where}`},
+        {ico:categoryIconName(f.category),cls:"warn",text:`Problem: ${f.title||plainType}`},
+      ],
+    },
+    {
+      label:"Co się stanie",
+      ico:impact[0]||"shield",
+      tag:"Krok 3 · Skutek",
+      tagCls:"warn",
+      title:`3. Skutek: ${result}`,
+      text:`Jeśli problem pozostanie na stronie, może doprowadzić do takich skutków:`,
+      cards:impacts.map(x=>({ico:x[0]||"shield",cls:"bad",text:x[1]})),
+    },
+    {
+      label:"Po naprawie",
+      ico:"checkBox",
+      tag:"Krok 4 · Bezpiecznie",
+      tagCls:"ok",
+      title:"4. Jak działa strona po naprawie",
+      text:esc(fixSummary),
+      cards:[
+        {ico:"shield",cls:"good",text:"Ochrona włączona — luka jest zamknięta"},
+        {ico:"checkBox",cls:"good",text:"Próba wykorzystania błędu zostaje zablokowana"},
+      ],
+    },
+  ];
+}
+function categoryIconName(cat){
+  return ({injection:"db",xss:"code",files:"file",redirect:"link",clickjacking:"frame",cookies:"cookie",cross_site:"send",outdated:"clock",headers:"shield",info_leak:"eye",third_party:"code",transport:"lock"})[cat]||"shield";
+}
+function renderScenePanel(step){
+  const cardsHtml=step.cards.map((c,idx)=>`<div class="scene-vis-card ${c.cls}" style="--i:${idx}">${ICONS[c.ico]||ICONS.shield}<span>${esc(c.text)}</span></div>`).join("");
+  return `
+    <div class="scene-panel-head">
+      <div class="scene-panel-title">${esc(step.title)}</div>
+      <span class="scene-panel-tag ${step.tagCls}">${esc(step.tag)}</span>
+    </div>
+    <p class="scene-panel-text">${step.text}</p>
+    <div class="scene-visual">${cardsHtml}</div>`;
+}
+function attackScene(f){
+  stopSceneTour();
+  activeScene={steps:sceneStepsFor(f),idx:0,timer:null};
+  const tiles=activeScene.steps.map((s,idx)=>{
+    const tile=`<button type="button" class="scene-tile ${idx===3?"ok":""} ${idx===0?"on":""}" onclick="selectSceneStep(${idx},true)">
+      <div class="scene-tile-top">
+        <span class="scene-tile-num">${idx+1}</span>
+        <span class="scene-tile-ico">${ICONS[s.ico]||ICONS.shield}</span>
+      </div>
+      <span class="scene-tile-lbl">${esc(s.label)}</span>
+    </button>`;
+    const wire=idx<3?`<div class="scene-wire ${idx===2?"ok":""}" data-wire="${idx}"><i class="packet"></i></div>`:"";
+    return tile+wire;
+  }).join("");
   return `<div class="scene" id="threat-animation-slot" data-category="${esc(f.category||"other")}" data-rule="${esc(f.rule_id||"")}">
     <div class="scene-head">
-      <span class="scene-kicker">Zobacz, jak to działa</span>
-      <button type="button" class="scene-replay" onclick="playScene()">${ICONS.refresh} Odtwórz</button>
+      <span class="scene-kicker">Zobacz, jak to działa · kliknij kafelek</span>
+      <button type="button" class="scene-replay" id="scene-tour-btn" onclick="playScene()">${ICONS.refresh} Pokaż po kolei</button>
     </div>
-    <div class="scene-stage">
-      <div class="node-wrap"><div class="node attacker">${ICONS.incognito}</div><span>Atakujący</span></div>
-      <div class="wire w1"><i class="packet"></i></div>
-      <div class="node-wrap"><div class="node site">${ICONS.globe}</div><span>Twoja strona</span></div>
-      <div class="wire w2"><i class="packet"></i></div>
-      <div class="node-wrap"><div class="node impact">${ICONS[impact[0]]||ICONS.shield}</div><span>${esc(impact[1])}</span></div>
-    </div>
-    <ol class="scene-steps">
-      <li><span>${fill(story[0])}</span></li>
-      <li><span>${fill(story[1])}</span></li>
-      <li><span>Skutek: ${esc(result)}.</span></li>
-    </ol>
+    <div class="scene-tiles" id="scene-tiles">${tiles}</div>
+    <div class="scene-panel" id="scene-panel">${renderScenePanel(activeScene.steps[0])}</div>
   </div>`;
 }
+function stopSceneTour(){
+  if(activeScene&&activeScene.timer){
+    clearInterval(activeScene.timer);
+    activeScene.timer=null;
+  }
+  const btn=$("#scene-tour-btn");
+  if(btn)btn.innerHTML=`${ICONS.refresh} Pokaż po kolei`;
+}
+function selectSceneStep(idx,manual=false){
+  if(!activeScene||!activeScene.steps[idx])return;
+  if(manual)stopSceneTour();
+  const prev=activeScene.idx;
+  activeScene.idx=idx;
+  document.querySelectorAll("#scene-tiles .scene-tile").forEach((el,k)=>el.classList.toggle("on",k===idx));
+  document.querySelectorAll("#scene-tiles .scene-wire").forEach((w,k)=>{
+    w.classList.toggle("done",k<idx);
+    w.classList.remove("pulse");
+    if(idx>prev&&k>=prev&&k<idx){
+      void w.offsetWidth;
+      w.classList.add("pulse");
+    }
+  });
+  const panel=$("#scene-panel");
+  if(panel){
+    panel.innerHTML=renderScenePanel(activeScene.steps[idx]);
+    panel.style.animation="none";void panel.offsetWidth;panel.style.animation="";
+  }
+}
 function playScene(){
-  const s=$("#threat-animation-slot");
-  if(!s||!s.classList.contains("scene"))return;
-  s.classList.remove("run");void s.offsetWidth;s.classList.add("run");
+  if(!activeScene)return;
+  if(activeScene.timer){stopSceneTour();return}
+  selectSceneStep(0,false);
+  const btn=$("#scene-tour-btn");
+  if(btn)btn.textContent="Zatrzymaj pokaz";
+  activeScene.timer=setInterval(()=>{
+    if(!$("#scene-panel")||!activeScene){stopSceneTour();return}
+    const next=activeScene.idx+1;
+    if(next>=activeScene.steps.length){stopSceneTour();return}
+    selectSceneStep(next,false);
+  },3200);
 }
 
 const LABS={injection:{render:sqlLabHtml,start:sqlLabStart}};
 function threatVisual(f){return LABS[f.category]?LABS[f.category].render(f):attackScene(f)}
 function startThreatVisual(f){
-  if(LABS[f.category])LABS[f.category].start(f);
-  else requestAnimationFrame(playScene);
+  if(LABS[f.category]){stopSceneTour();LABS[f.category].start(f)}
 }
 
 /* ---------- Laboratorium: włamanie do bazy danych (SQL injection) ---------- */
@@ -2981,11 +3190,21 @@ function renderDash(v){
   /* 4 Filary ochrony strony */
   const pillarCards=PILLARS.map(p=>{
     const items=r.filter(f=>p.cats.includes(f.category||"other")&&!isFixed(current.id,f));
-    const hasHigh=items.some(f=>f.tier==="high");
-    const hasMed=items.some(f=>f.tier==="medium");
-    const state=items.length===0?"ok":(hasHigh?"bad":(hasMed?"warn":"warn"));
-    const label=items.length===0?"Chronione":(hasHigh?`Pilne (${items.length})`:`Do poprawy (${items.length})`);
-    const badgeCls=items.length===0?"ok":(hasHigh?"high":"medium");
+    const highCount=items.filter(f=>f.tier==="high").length;
+    const medCount=items.filter(f=>f.tier==="medium").length;
+    const state=items.length===0?"ok":(highCount>0?"bad":"warn");
+    let label="Chronione";
+    let badgeCls="ok";
+    if(highCount>0){
+      label=highCount===items.length?`Pilne (${highCount})`:`Pilne (${highCount}) · razem ${items.length}`;
+      badgeCls="high";
+    }else if(medCount>0){
+      label=`Do poprawy (${items.length})`;
+      badgeCls="medium";
+    }else if(items.length>0){
+      label=`Warto poprawić (${items.length})`;
+      badgeCls="low";
+    }
     return `
       <div class="pillar-tile" onclick="go('threats','${p.id}')" title="Kliknij, aby zobaczyć zadania naprawcze dla tego obszaru">
         <div class="pillar-top">
@@ -3003,10 +3222,12 @@ function renderDash(v){
   const barsHtml=recentHist.length
     ? recentHist.map((x,idx)=>{
         const isAct=x.id===current.id;
-        const hPct=Math.max(16,Math.round((x.real/maxH)*100));
+        const hPx=Math.max(14,Math.round((x.real/maxH)*138));
         return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" style="--bar-delay:${idx*65}ms" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń">
-          <span class="bar-num">${x.real}</span>
-          <div class="bar-track"><div class="bar-stick" style="height:${hPct}%"></div></div>
+          <div class="bar-track">
+            <span class="bar-num">${x.real}</span>
+            <div class="bar-stick" style="height:${hPx}px"></div>
+          </div>
           <span class="bar-lbl">${esc(barLabel(x,recentHist))}</span>
         </div>`;
       }).join("")
@@ -3567,10 +3788,13 @@ function renderDetail(v,i){
   const pi=paramInfo(f);
 
   v.innerHTML=`
-    <div class="crumb">
-      <button type="button" onclick="go('threats')">Zacznij naprawę</button>
-      <span>/</span>
-      <b>${esc(f.title)}</b>
+    <div class="crumb" style="justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+        <button type="button" onclick="go('threats')">Zacznij naprawę</button>
+        <span>/</span>
+        <b>${esc(f.title)}</b>
+      </div>
+      <button type="button" class="btn ghost sm" onclick="go('threats')">← Wróć do listy zadań</button>
     </div>
 
     <div class="detail-head">
@@ -3751,6 +3975,14 @@ function dbRowsHtml(st){
       <code>${esc(baseName(st?st.db_path:"scans.db"))}</code>
     </div>`;
 }
+function dbActionsHtml(st){
+  const hasScans=!!(st&&st.scans_count>0);
+  return `
+    <button type="button" class="btn ghost sm" onclick="triggerPdfImport()">Importuj z PDF</button>
+    ${hasScans?`<a class="btn ghost sm" href="/api/scans/export" download="bezpieczna-strona-historia-skanow.json">Pobierz kopię (JSON)</a>`:""}
+    <button type="button" class="btn ghost sm" onclick="resetPrefs()">Przywróć ustawienia</button>
+    ${hasScans?`<button type="button" class="btn del" onclick="clearAllHistory()">Wyczyść historię</button>`:""}`;
+}
 async function fetchStatusAsync(force=false){
   if(statusLoading||(cachedStatus&&!force))return;
   statusLoading=true;
@@ -3759,6 +3991,7 @@ async function fetchStatusAsync(force=false){
     cachedStatus=await api("/api/status");
     const eng=$("#set-engine-rows");if(eng)eng.innerHTML=statusRowsHtml(cachedStatus);
     const dbBox=$("#set-db-rows");if(dbBox)dbBox.innerHTML=dbRowsHtml(cachedStatus);
+    const dbAct=$("#set-db-actions");if(dbAct)dbAct.innerHTML=dbActionsHtml(cachedStatus);
     if(view==="settings"&&cachedStatus&&cachedStatus.docker_found&&!cachedStatus.docker_running){
       statusRetryTimer=setTimeout(()=>fetchStatusAsync(true),5000);
     }
@@ -3874,12 +4107,7 @@ function renderSettings(forceStatus=false){
         <h3>Dane i historia skanów</h3>
         <div class="sub">Wszystkie wyniki przechowywane są lokalnie wyłącznie na Twoim komputerze</div>
         <div id="set-db-rows">${dbRowsHtml(cachedStatus)}</div>
-        <div class="set-actions">
-          <button type="button" class="btn ghost sm" onclick="triggerPdfImport()">Importuj z PDF</button>
-          <a class="btn ghost sm" href="/api/scans/export" download="bezpieczna-strona-historia-skanow.json">Pobierz kopię (JSON)</a>
-          <button type="button" class="btn ghost sm" onclick="resetPrefs()">Przywróć ustawienia</button>
-          <button type="button" class="btn del" onclick="clearAllHistory()">Wyczyść historię</button>
-        </div>
+        <div class="set-actions" id="set-db-actions">${dbActionsHtml(cachedStatus)}</div>
       </div>
     </div>`;
 
@@ -3888,7 +4116,7 @@ function renderSettings(forceStatus=false){
 
 function setPref(key,val){
   prefs[key]=val;persistPrefs();
-  if(key==="theme")applyAppearance();
+  if(key==="theme"){applyAppearance();updateIsland()}
   if(key==="mode")scanDraft.mode=val;
   renderSettings(false);
   setMsg("ok","Zapisano ustawienie.");
@@ -3973,7 +4201,7 @@ async function togglePref(key,checked){
 async function resetPrefs(){
   if(!await askConfirm({title:"Przywrócić ustawienia?",text:"Wygląd i opcje skanu wrócą do domyślnych.",ok:"Przywróć",danger:false}))return;
   prefs={...DEFAULT_PREFS};scanDraft.mode=prefs.mode;scanDraft.ajax=prefs.ajax;
-  persistPrefs();applyAppearance();renderSettings(false);
+  persistPrefs();applyAppearance();updateIsland();renderSettings(false);
   setMsg("ok","Przywrócono domyślne ustawienia aplikacji.");
 }
 async function clearAllHistory(){
