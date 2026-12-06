@@ -1,4 +1,4 @@
-"""Strona panelu WWW dla aplikacji INŻYNIER w stylu iOS Liquid Glass.
+"""Strona panelu WWW dla aplikacji Bezpieczna Strona w stylu iOS Liquid Glass.
 
 Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych
 z wykorzystaniem architektury wieloagentowej.
@@ -9,7 +9,7 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INŻYNIER</title>
+<title>Bezpieczna Strona</title>
 <link id="tab-favicon-ico" rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link id="tab-favicon" rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=3">
 <link rel="shortcut icon" type="image/png" href="/favicon.png?v=3">
@@ -989,6 +989,67 @@ html[data-theme="dark"] .mode-card.on{
 .check-line input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin-top:2px;flex:none}
 .check-detail{color:var(--muted-strong);font-size:12.5px}
 .submit-bar{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scope-hint{
+  margin-top:10px;padding:11px 14px;border-radius:12px;
+  background:var(--inner-card-bg);border:1px solid var(--glass-border-soft);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:12.5px;color:var(--muted-strong);line-height:1.45;
+}
+.scope-hint-text{flex:1;min-width:220px}
+.scope-hint-text b{color:var(--fg);font-weight:650}
+.scope-box{
+  margin-top:10px;padding:14px 16px;background:var(--inner-card-bg);
+  border:1.5px solid var(--control-border);border-radius:14px;
+}
+.scope-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.scope-head-title{font-size:13px;font-weight:700;color:var(--fg)}
+.scope-head-sub{font-size:12px;color:var(--muted-strong);margin-top:2px}
+.scope-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--glass-border-soft)}
+.scope-tab{
+  border:0;background:transparent;color:var(--muted-strong);font:inherit;font-size:12px;font-weight:650;
+  padding:5px 10px;border-radius:7px;cursor:pointer;transition:background .12s,color .12s;
+}
+.scope-tab.on{background:var(--glass-card-solid);color:var(--fg);box-shadow:0 2px 6px rgba(15,23,42,.1)}
+.scope-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.scope-search{
+  flex:1;min-width:160px;padding:7px 11px;border:1px solid var(--control-border);border-radius:9px;
+  background:var(--control-input-bg);color:var(--fg);font:inherit;font-size:12.5px;outline:none;
+}
+.scope-search:focus{border-color:#2e5bff}
+.scope-list{
+  max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  gap:6px;padding-right:2px;
+}
+.scope-item{
+  display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:10px;
+  border:1px solid var(--glass-border-soft);background:var(--glass-subtle);cursor:pointer;
+  transition:background .12s,border-color .12s;min-width:0;
+}
+.scope-item:hover{background:var(--glass-hover);border-color:var(--control-border)}
+.scope-item.on{border-color:#2e5bff;background:rgba(46,91,255,.08)}
+html[data-theme="dark"] .scope-item.on{border-color:var(--blue);background:var(--blue-soft)}
+.scope-item input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px;margin-top:2px;flex:none}
+.scope-item-body{min-width:0;flex:1}
+.scope-item-title{font-size:12.5px;font-weight:650;color:var(--fg);line-height:1.3;overflow-wrap:anywhere}
+.scope-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;font-size:11px;color:var(--muted)}
+.scope-item-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.scope-badge{padding:1px 6px;border-radius:999px;background:var(--glass-card-solid);border:1px solid var(--glass-border-soft);font-weight:600;color:var(--muted-strong)}
+.scope-foot{
+  margin-top:10px;padding-top:10px;border-top:1px solid var(--glass-border-soft);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted-strong);
+}
+.scope-depth{
+  padding:5px 10px;border-radius:9px;border:1px solid var(--control-border);
+  background:var(--control-input-bg);color:var(--fg);font:inherit;font-size:12px;
+}
+.scope-depth-desc{
+  margin-top:6px;font-size:12px;color:var(--muted);line-height:1.45;
+}
+.scope-error-box{
+  padding:11px 13px;border-radius:11px;background:var(--orange-bg);border:1px solid var(--orange-line);
+  color:var(--orange-text);font-size:12.5px;line-height:1.45;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
 
 /* ======================================================
    SZCZEGÓŁY ZAGROŻENIA (Z CZARNYM MIEJSCEM NA ANIMACJĘ)
@@ -1580,7 +1641,7 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
               <path d="M9.2 12.2l1.9 1.9 3.9-4"/>
             </svg>
           </span>
-          <span>INŻYNIER</span>
+          <span>Bezpieczna Strona</span>
         </div>
         <div class="brand-full">Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</div>
       </div>
@@ -1628,7 +1689,7 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
 <input type="file" id="pdf-import-input" accept=".pdf,application/pdf" hidden onchange="handlePdfImport(this)">
 
 <script>
-const APP_SHORT="INŻYNIER";
+const APP_SHORT="Bezpieczna Strona";
 const APP_FULL="Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1636,7 +1697,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let current=null, view="dash", detailIdx=0;
 let threatFilter="all", threatStatusFilter="all", threatPillar="", threatGroup="priority", threatQuery="";
 let polling=null, liveJob=null, cachedStatus=null, statusLoading=false, statusRetryTimer=null;
-let scanDraft={url:"",mode:"baseline",ajax:false,consent:false};
+let scanDraft={url:"",mode:"baseline",ajax:false,consent:false,scopeMode:"all",discovered:null,discoveredFor:"",selectedSections:[],depth:3,discovering:false,discoverError:"",sectionQuery:""};
 
 /* 4 Filary ochrony strony na Pulpicie (mapowanie kategorii) */
 const PILLARS=[
@@ -2468,6 +2529,13 @@ function openNewScan(prefillUrl=""){
   scanDraft.url=prefillUrl?cleanHost(prefillUrl):"";
   scanDraft.mode=MODE_META[prefs.mode]?prefs.mode:"baseline";
   scanDraft.ajax=!!prefs.ajax;
+  scanDraft.scopeMode="all";
+  scanDraft.discovered=null;
+  scanDraft.discoveredFor="";
+  scanDraft.selectedSections=[];
+  scanDraft.depth=3;
+  scanDraft.discoverError="";
+  scanDraft.sectionQuery="";
   go("scan");
   setTimeout(()=>{const inp=$("#url");if(inp){inp.focus();if(prefillUrl)inp.select()}},30);
 }
@@ -2578,13 +2646,13 @@ function poll(){
   tick();polling=setInterval(tick,1500);
 }
 
-/* Animacja tytułu i ikony karty przeglądarki (INŻYNIER + przechodzące kropeczki i radar podczas skanu) */
-const TAB_TITLE_BASE="INŻYNIER";
+/* Animacja tytułu i ikony karty przeglądarki (Bezpieczna Strona + przechodzące kropeczki i radar podczas skanu) */
+const TAB_TITLE_BASE="Bezpieczna Strona";
 const TAB_SCAN_FRAMES=[
-  "INŻYNIER ●○○ Trwa skanowanie",
-  "INŻYNIER ○●○ Trwa skanowanie",
-  "INŻYNIER ○○● Trwa skanowanie",
-  "INŻYNIER ○●○ Trwa skanowanie",
+  "Bezpieczna Strona ●○○ Trwa skanowanie",
+  "Bezpieczna Strona ○●○ Trwa skanowanie",
+  "Bezpieczna Strona ○○● Trwa skanowanie",
+  "Bezpieczna Strona ○●○ Trwa skanowanie",
 ];
 let tabAnimTimer=null, tabResetTimer=null, tabFrame=0, tabState="idle", tabResetOnVisible=false;
 function _applyFaviconHref(pngHref,icoHref){
@@ -3211,9 +3279,10 @@ function renderNewScan(v){
 
         <div class="step-label"><span class="step-num">1</span> Wpisz adres strony internetowej</div>
         <div class="url-row">
-          <input type="text" id="url" value="${esc(scanDraft.url)}" placeholder="np. mojafirma.pl, https://sklep.pl albo localhost:3000" spellcheck="false" required oninput="scanDraft.url=this.value;fieldOk('url')">
+          <input type="text" id="url" value="${esc(scanDraft.url)}" placeholder="np. mojafirma.pl, https://sklep.pl albo localhost:3000" spellcheck="false" required oninput="onScanUrlInput(this.value)">
         </div>
         <div class="field-error" id="url-error"></div>
+        ${renderScopeBox()}
 
         <div class="step-label"><span class="step-num">2</span> Wybierz tryb skanu</div>
         <div class="mode-grid">
@@ -3260,14 +3329,198 @@ function renderNewScan(v){
 
   $("#form").onsubmit=submitScanForm;
 }
+function onScanUrlInput(val){
+  scanDraft.url=val;
+  fieldOk("url");
+  if((scanDraft.discovered||scanDraft.discoverError)&&scanDraft.discoveredFor!==val.trim()){
+    scanDraft.discovered=null;
+    scanDraft.discoverError="";
+    scanDraft.selectedSections=[];
+    scanDraft.scopeMode="all";
+    const box=$("#scope-wrap");
+    if(box)box.outerHTML=renderScopeBox();
+  }
+}
+const DEPTH_DESC={
+  1:"Sprawdzimy wyłącznie stronę startową każdego zaznaczonego działu — bez wchodzenia w dalsze linki wewnątrz działu.",
+  2:"Sprawdzimy główne strony zaznaczonych działów oraz podstrony bezpośrednio z nich dostępne (np. podkategorie lub oferty).",
+  3:"Sprawdzimy całe zaznaczone działy: podkategorie, formularze oraz strony szczegółowe (np. produkty, artykuły).",
+  5:"Sprawdzimy zaznaczone działy bardzo szczegółowo, przechodząc także przez starsze archiwa i głębiej położone podstrony.",
+};
+function setScopeDepth(val){
+  scanDraft.depth=Number(val)||3;
+  const el=$("#scope-depth-desc");
+  if(el)el.textContent=DEPTH_DESC[scanDraft.depth]||DEPTH_DESC[3];
+}
+function plPages(n){
+  if(n===1)return "1 podstrona";
+  const m10=n%10, m100=n%100;
+  if(m10>=2&&m10<=4&&(m100<12||m100>14))return `${n} podstrony`;
+  return `${n} podstron`;
+}
+function renderScopeBox(){
+  const d=scanDraft.discovered;
+  let subHtml="Sprawdzimy wszystkie podstrony pod tym adresem. Przy dużych stronach (np. sklepach, portalach) możesz przełączyć na wybrane działy, żeby skan trwał krócej.";
+  let bodyHtml="";
+  if(scanDraft.scopeMode==="selected"){
+    if(scanDraft.discovering){
+      subHtml="Szukamy działów na tej stronie…";
+      bodyHtml=`<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted-strong);padding:6px 2px"><span class="spin"></span><span>Sprawdzam strukturę strony (to potrwa kilka sekund)…</span></div>`;
+    }else if(scanDraft.discoverError){
+      subHtml="Nie udało się pobrać listy działów.";
+      bodyHtml=`<div class="scope-error-box">
+        <span>${esc(scanDraft.discoverError)}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn ghost sm" onclick="discoverSiteSections()">Spróbuj ponownie</button>
+          <button type="button" class="btn sm" onclick="setScopeMode('all')">Skanuj całą stronę</button>
+        </div>
+      </div>`;
+    }else if(!d){
+      subHtml="Pobierz listę działów ze strony, żeby zaznaczyć tylko te, które chcesz sprawdzić.";
+      bodyHtml=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn ghost sm" id="btn-discover" onclick="discoverSiteSections()">Pobierz listę działów ze strony</button>
+      </div>`;
+    }else{
+      subHtml=`Znaleźliśmy na stronie <b>${d.sections.length}</b> działów (${plPages(d.total)}). Zaznacz te, które chcesz sprawdzić.`;
+      const sel=new Set(scanDraft.selectedSections);
+      const q=(scanDraft.sectionQuery||"").trim().toLowerCase();
+      const visible=d.sections.filter(s=>!q||s.label.toLowerCase().includes(q));
+      const hasMenu=d.sections.some(s=>s.in_menu);
+      const itemsHtml=visible.length?visible.map(s=>{
+        const checked=sel.has(s.url);
+        return `<label class="scope-item ${checked?"on":""}">
+          <input type="checkbox" ${checked?"checked":""} onchange="toggleSection(${esc(JSON.stringify(s.url))},this.checked)">
+          <div class="scope-item-body">
+            <div class="scope-item-title">${esc(s.label)}</div>
+            <div class="scope-item-meta">${plPages(s.count)}</div>
+          </div>
+        </label>`;
+      }).join(""):`<div style="font-size:12px;color:var(--muted);padding:8px">Nie znaleziono działu o takiej nazwie.</div>`;
+      bodyHtml=`
+        <div class="scope-tools">
+          ${d.sections.length>6?`<input type="search" class="scope-search" placeholder="Szukaj działu po nazwie…" value="${esc(scanDraft.sectionQuery)}" oninput="filterSectionsList(this.value)">`:""}
+          <button type="button" class="btn ghost sm" onclick="selectAllSections(true)">Zaznacz wszystkie</button>
+          <button type="button" class="btn ghost sm" onclick="selectAllSections(false)">Odznacz</button>
+          ${hasMenu?`<button type="button" class="btn ghost sm" onclick="selectMenuSections()">Główne z menu</button>`:""}
+          <button type="button" class="btn ghost sm" onclick="discoverSiteSections()">Odśwież listę</button>
+        </div>
+        <div class="scope-list">${itemsHtml}</div>
+        <div class="scope-foot">
+          <span>Wybrano: <b id="scope-count">${sel.size}</b> z ${d.sections.length}</span>
+          <label style="display:flex;align-items:center;gap:6px">
+            <span>Co dokładnie sprawdzić w działach:</span>
+            <select class="scope-depth" id="scope-depth" onchange="setScopeDepth(this.value)">
+              <option value="1" ${scanDraft.depth===1?"selected":""}>Tylko główne strony działów</option>
+              <option value="2" ${scanDraft.depth===2?"selected":""}>Działy i bezpośrednie podstrony</option>
+              <option value="3" ${scanDraft.depth===3?"selected":""}>Całe wybrane działy (zalecane)</option>
+              <option value="5" ${scanDraft.depth===5?"selected":""}>Wszystkie podstrony i archiwa działów</option>
+            </select>
+          </label>
+        </div>
+        <div class="scope-depth-desc" id="scope-depth-desc">${esc(DEPTH_DESC[scanDraft.depth]||DEPTH_DESC[3])}</div>`;
+    }
+  }
+  return `<div id="scope-wrap">
+    <div class="scope-box">
+      <div class="scope-head">
+        <div>
+          <div class="scope-head-title">Co chcesz sprawdzić?</div>
+          <div class="scope-head-sub">${subHtml}</div>
+        </div>
+        <div class="scope-tabs">
+          <button type="button" class="scope-tab ${scanDraft.scopeMode==="all"?"on":""}" onclick="setScopeMode('all')">Cała strona (domyślnie)</button>
+          <button type="button" class="scope-tab ${scanDraft.scopeMode==="selected"?"on":""}" onclick="setScopeMode('selected')">Tylko wybrane działy</button>
+        </div>
+      </div>
+      ${bodyHtml}
+    </div>
+    <div class="field-error" id="scope-error"></div>
+  </div>`;
+}
+function setScopeMode(m){
+  scanDraft.scopeMode=m;
+  fieldOk("scope");
+  const wrap=$("#scope-wrap");
+  if(wrap)wrap.outerHTML=renderScopeBox();
+  if(m==="selected"&&!scanDraft.discovered&&!scanDraft.discovering&&$("#url")&&$("#url").value.trim()){
+    discoverSiteSections();
+  }
+}
+function toggleSection(url,checked){
+  const set=new Set(scanDraft.selectedSections);
+  if(checked)set.add(url); else set.delete(url);
+  scanDraft.selectedSections=[...set];
+  fieldOk("scope");
+  const wrap=$("#scope-wrap");
+  if(wrap)wrap.outerHTML=renderScopeBox();
+}
+function selectAllSections(all){
+  const d=scanDraft.discovered;
+  if(!d)return;
+  scanDraft.selectedSections=all?d.sections.map(s=>s.url):[];
+  fieldOk("scope");
+  const wrap=$("#scope-wrap");
+  if(wrap)wrap.outerHTML=renderScopeBox();
+}
+function selectMenuSections(){
+  const d=scanDraft.discovered;
+  if(!d)return;
+  scanDraft.selectedSections=d.sections.filter(s=>s.in_menu||s.path==="/").map(s=>s.url);
+  fieldOk("scope");
+  const wrap=$("#scope-wrap");
+  if(wrap)wrap.outerHTML=renderScopeBox();
+}
+function filterSectionsList(q){
+  scanDraft.sectionQuery=q;
+  const wrap=$("#scope-wrap");
+  if(wrap){
+    wrap.outerHTML=renderScopeBox();
+    const inp=document.querySelector(".scope-search");
+    if(inp){inp.focus();inp.setSelectionRange(q.length,q.length);}
+  }
+}
+async function discoverSiteSections(){
+  fieldOk("url");fieldOk("scope");
+  const raw=$("#url").value.trim();
+  if(!raw){fieldError("url","Wpisz adres strony, np. mojafirma.pl.");$("#url").focus();return}
+  scanDraft.scopeMode="selected";
+  scanDraft.discovering=true;
+  scanDraft.discoverError="";
+  const wrap=$("#scope-wrap");
+  if(wrap)wrap.outerHTML=renderScopeBox();
+  try{
+    const data=await api("/api/discover",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:raw})});
+    scanDraft.discovered=data;
+    scanDraft.discoveredFor=raw;
+    scanDraft.selectedSections=[];
+    scanDraft.sectionQuery="";
+  }catch(err){
+    scanDraft.discovered=null;
+    scanDraft.discoveredFor=raw;
+    scanDraft.discoverError=err.message||"Nie udało się pobrać listy działów.";
+    if(/adres|port|http/i.test(err.message))fieldError("url",err.message);
+  }finally{
+    scanDraft.discovering=false;
+    const w=$("#scope-wrap");
+    if(w)w.outerHTML=renderScopeBox();
+  }
+}
 function selectScanMode(mode){scanDraft.mode=mode;renderNewScan($("#view"))}
 async function submitScanForm(e){
   e.preventDefault();
-  fieldOk("url");fieldOk("consent");
+  fieldOk("url");fieldOk("consent");fieldOk("scope");
   if(!$("#url").value.trim()){fieldError("url","Wpisz adres strony, np. mojafirma.pl.");$("#url").focus();return}
+  if(scanDraft.discovered&&scanDraft.scopeMode==="selected"&&scanDraft.selectedSections.length===0){
+    fieldError("scope","Zaznacz przynajmniej jeden dział z listy albo wybierz „Całą stronę”.");
+    return;
+  }
   if(!$("#consent").checked){fieldError("consent","Zaznacz zgodę, żeby rozpocząć skan.");return}
   try{
     const payload={url:$("#url").value,mode:scanDraft.mode,consent:true,ajax:!!scanDraft.ajax};
+    if(scanDraft.discovered&&scanDraft.scopeMode==="selected"&&scanDraft.selectedSections.length>0){
+      payload.sections=scanDraft.selectedSections;
+      payload.depth=scanDraft.depth||3;
+    }
     if(prefs.spiderMin>0)payload.spider_minutes=prefs.spiderMin;
     if(prefs.scanMin>0)payload.max_scan_minutes=prefs.scanMin;
     await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
@@ -3623,7 +3876,7 @@ function renderSettings(forceStatus=false){
         <div id="set-db-rows">${dbRowsHtml(cachedStatus)}</div>
         <div class="set-actions">
           <button type="button" class="btn ghost sm" onclick="triggerPdfImport()">Importuj z PDF</button>
-          <a class="btn ghost sm" href="/api/scans/export" download="inzynier-historia-skanow.json">Pobierz kopię (JSON)</a>
+          <a class="btn ghost sm" href="/api/scans/export" download="bezpieczna-strona-historia-skanow.json">Pobierz kopię (JSON)</a>
           <button type="button" class="btn ghost sm" onclick="resetPrefs()">Przywróć ustawienia</button>
           <button type="button" class="btn del" onclick="clearAllHistory()">Wyczyść historię</button>
         </div>
